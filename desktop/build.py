@@ -110,7 +110,7 @@ def copy_project(project, args):
         shutil.copytree(args.silero, top, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pt"))
         copy(args.silero / "src/silero/model/v5_5_ru.pt", top / "src/silero/model/v5_5_ru.pt")
     manifest = project / "web/audio/comparison/manifest.json"
-    records = [row for row in json.loads(manifest.read_text()) if row["voice"] != "f5"]
+    records = [row for row in json.loads(manifest.read_text(encoding="utf-8")) if row["voice"] != "f5"]
     manifest.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
     refs = {row["emotion"]: {"audio": f"web/audio/comparison/silero_{row['emotion']}.wav", "text": row["text"]}
             for row in records if row["voice"] == "silero"}
