@@ -51,7 +51,7 @@ $F5Source = 'https://huggingface.co/Misha24-10/F5-TTS_RUSSIAN/resolve/433e98c/F5
 $Checkpoint = Join-Path $F5Weights 'model_last_inference.safetensors'
 $Vocabulary = Join-Path $F5Weights 'vocab.txt'
 Download-Asset "$F5Source/model_last_inference.safetensors" $Checkpoint
-Download-Asset "$F5Source/vocab.txt" $Vocabulary
+Download-Asset 'https://huggingface.co/Misha24-10/F5-TTS_RUSSIAN/resolve/433e98c/F5TTS_v1_Base/vocab.txt' $Vocabulary
 if ((Get-FileHash $Checkpoint).Hash -ne 'f11e788c8d2d86b8d6e3e2e7a12c583932d2494b015b544793c1924360b474d3' -or
     (Get-FileHash $Vocabulary).Hash -ne '2a05f992e00af9b0bd3800a8d23e78d520dbd705284ed2eedb5f4bd29398fa3c') {
     throw 'The downloaded F5 files did not match the project checksums.'
