@@ -1,51 +1,35 @@
-# Как сдать проект через GitHub
+# Как передать проект преподавателю
 
-Папка submission лежит внутри рабочей папки проекта. В ней есть папка emotion-avatar с кодом и отдельный файл emotion-models.zip с весами. Для GitHub нужна только папка emotion-avatar. Архив добавляется в выпуск, после того как код уже загружен.
+В репозитории хранятся исходники, инструкции и результаты экспериментов. Готовое приложение для Windows x64 распространяется отдельным ZIP. Файл `emotion-models.zip` в Releases содержит только веса классификатора и нужен для сборки или запуска из исходников.
 
-## Загрузка кода
+## Как дать доступ к Windows-приложению
 
-1. Установи [GitHub Desktop](https://desktop.github.com/) и войди в свой аккаунт. Открой Терминал в папке проекта и выполни команды.
-
-```bash
-cd submission/emotion-avatar
-git init -b main
-git status --short
-```
-
-2. В GitHub Desktop открой File → Add Local Repository и выбери папку submission/emotion-avatar. На вкладке Changes появятся файлы. Укажи в поле Summary название коммита, например «Курсовая работа», и нажми Commit to main.
-3. Нажми Publish repository. Укажи имя, например emotion-avatar, и оставь Keep this code private, если работа предназначена только для преподавателя.
-4. Открой репозиторий на сайте GitHub. Если он закрытый, зайди в Settings → Collaborators → Add people. Найди преподавателя по имени аккаунта или почте и отправь приглашение. Проверь, что у него есть доступ. [Инструкция GitHub по приглашениям](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository)
-
-## Загрузка весов
-
-1. На странице репозитория открой Releases → Create a new release.
-2. Создай тег v1.0.0 на ветке main. Назови выпуск «Версия для проверки».
-3. В поле для вложений добавь только emotion-models.zip из папки submission. Дождись загрузки и нажми Publish release. [Инструкция GitHub по выпускам](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
-
-Преподавателю отправь ссылку на репозиторий и ссылку на выпуск. README в репозитории содержит инструкции по запуску на macOS, Linux и Windows. Короткое сообщение может быть таким:
-
-«Здравствуйте! Отправляю исходники курсовой работы и готовые веса классификатора. Инструкция по запуску находится на главной странице репозитория. Архив весов доступен в разделе Releases. Для проверки озвучки можно использовать Silero, а для диалога локальную Gemma.»
+1. Открой [Windows desktop app в Actions](https://github.com/jojisii/emotion-avatar/actions/workflows/windows-desktop.yml) и выбери успешный запуск. На его странице в **Summary → Artifacts** должен быть `Emotion-Avatar-Windows-x64`.
+2. Отправь преподавателю ссылку на репозиторий и ссылку на страницу этого запуска. Для скачивания архива нужно войти в GitHub и иметь доступ на чтение к репозиторию. Если репозиторий закрытый, пригласи преподавателя через **Settings → Collaborators**. Дождись, пока он примет приглашение. [Принцип работы артефактов GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
+3. Если нужен доступ без входа в GitHub или после истечения срока хранения артефакта, загрузи ZIP в файловое хранилище и проверь ссылку в приватном окне браузера. Каждый файл в GitHub Releases должен быть меньше 2 ГиБ, поэтому текущий архив целиком туда не помещается. Папка `dist` служит для локальных сборок и исключена из Git. [Ограничения GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
+4. Передай [инструкцию запуска](QUICKSTART.md). На Windows нужно извлечь весь архив и запустить `Emotion Avatar.exe` из распакованной папки.
 
 ## Как обновить существующий репозиторий
 
-Эти команды предназначены для рабочей папки проекта, у которой уже настроен origin. Войди в GitHub в приложении GitHub Desktop или авторизуйся в Терминале обычным способом. Сначала проверь ветку и список файлов.
+Открой терминал в корне проекта. Сначала проверь ветку, адрес репозитория и изменения.
 
 ```bash
-cd "/Users/mac/Desktop/deepseek/курсач/emotion_avatar2"
-git remote -v
 git branch --show-current
-git status --short --untracked-files=all
+git remote -v
+git status --short
 ```
 
-Если показана ветка main и адрес твоего репозитория, добавь изменения, проверь их, создай коммит и отправь его.
+Добавляй только файлы, которые предназначены для публикации. Например, для обновления инструкции:
 
 ```bash
-git add -A -- . ':!coursework' ':!output/pdf'
-git diff --cached --name-status
-git commit -m "Update desktop app and add Windows build"
+git add README.md DESKTOP.md docs/QUICKSTART.md docs/PUBLISH.md
+git --no-pager diff --cached --name-status
+git commit -m "Update desktop launch and submission instructions"
 git push origin main
 ```
 
-В списке должен быть файл .github/workflows/windows-desktop.yml. Локальная база аккаунтов, голосовые записи, виртуальные окружения и сборки из dist исключены правилами Git. Эти команды оставляют черновик курсовой и PDF локально.
+До коммита проверь, что в списке только нужные файлы. База аккаунтов, голосовые записи, виртуальные окружения, обученные веса и сборки из `dist` исключены правилами Git. Черновики курсовой и старые PDF хранятся отдельно, их следует добавлять только при осознанной публикации. После отправки открой ветку `main` на GitHub и проверь инструкции. Для изменений только в документации новый запуск Actions не требуется.
 
-Открой вкладку [Actions в репозитории](https://github.com/jojisii/emotion-avatar/actions). Она находится в верхней строке рядом с Code и Pull requests. В узком окне вкладка может быть в меню с тремя точками. Слева выбери Windows desktop app, нажми Run workflow, введи тег выпуска с emotion-models.zip и запусти задание. В удачном запуске скачай ZIP Emotion-Avatar-Windows-x64 из Artifacts. После распаковки открой Emotion Avatar.exe на Windows. Если workflow не показан, проверь вкладку Code на основной ветке и наличие файла .github/workflows/windows-desktop.yml. [Справка GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+## Как пересобрать Windows-версию
+
+После изменений в коде или настройках сборки открой Windows desktop app в Actions, нажми **Run workflow**, выбери `main` и укажи `v1.0.0` в поле `weights_tag`. Используй новый запуск, чтобы взять последнюю версию кода. Существующий `emotion-models.zip` можно использовать повторно, пока эти веса соответствуют коду. Успешный запуск публикует новый артефакт после проверки запуска приложения, страницы живого аватара, Silero и F5.

@@ -11,7 +11,8 @@ FILES = (
     ".gitignore", "emotion_api.py", "accounts.py", "text_generation.py", "emotion_calibration.json",
     "requirements.txt", "requirements-demo.txt", "requirements-f5.txt", "run.sh",
     "Dockerfile", ".dockerignore", "compose.yaml", "DOCKER.md", "DESKTOP.md", ".github/workflows/windows-desktop.yml",
-    "RESULTS.md", "EMBED.md", "docs/SOURCES.md", "data/results.csv",
+    "README.md", "DEFENSE.md", "RESULTS.md", "EMBED.md", "docs/SOURCES.md", "docs/QUICKSTART.md",
+    "docs/PUBLISH.md", "data/results.csv", "data/legacy/results.csv",
     "data/train.csv", "data/test.csv", "data/prepared/manifest.json",
     "data/prepared/train.csv", "data/prepared/validation.csv", "data/prepared/test.csv",
     "data/generation/template/attempts.csv",
@@ -31,7 +32,6 @@ def prepare(destination):
     code = destination / "emotion-avatar"
     for name in FILES:
         copy_file(ROOT / name, code)
-    copy_file(ROOT / "docs" / "QUICKSTART.md", code, "README.md")
     for path in sorted(ROOT.glob("[0-9][0-9]*.py")):
         copy_file(path, code)
     for name in SOURCE_DIRS:
