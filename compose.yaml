@@ -1,0 +1,42 @@
+services:
+  avatar:
+    image: emotion-avatar:local
+    build:
+      context: .
+      args:
+        MODEL_ARCHIVE_URL: "${MODEL_ARCHIVE_URL:-https://github.com/jojisii/emotion-avatar/releases/latest/download/emotion-models.zip}"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    environment:
+      OLLAMA_URL: http://ollama:11434
+    volumes:
+      - avatar-data:/app/state
+      - avatar-cache:/app/cache
+    init: true
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [chat]
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  ollama-model:
+    image: ollama/ollama:latest
+    profiles: [chat]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["ollama", "pull"]
+    command: ["qwen2.5:1.5b"]
+
+volumes:
+  avatar-data:
+  avatar-cache:
+  ollama-models:

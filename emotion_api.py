@@ -7,22 +7,26 @@ import urllib.request
 import numpy as np
 import threading
 import time
+import uuid
 from collections import defaultdict
 from pathlib import Path
 from typing import Literal
 
 import torch
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
 from text_generation import MAX_CHAT_LENGTH, ChatRequest, GenerationRequest, chat_configuration, chat_events, chat_payload, chat_reply, generate_text
 from tts import EDGE_VOICES, EMOTIONS, ENGINES, VOICE_CATALOG, synthesize
 from tts.service import CACHE_DIR
+from tts.f5_provider import synthesize_f5
+import accounts
 from research.common import ROOT, CLASSES, MODEL_DIRS, check_model, dataset_id, light_clean
 from research.inference import probabilities, adjusted_probabilities, decide
 
@@ -58,7 +62,11 @@ for model_dir in MODEL_DIRS:
 
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Emotion Avatar API")
+app = FastAPI(title="Emotion Avatar API", lifespan=accounts.account_lifespan)
+app.include_router(accounts.router)
+
+if os.getenv("AVATAR_DESKTOP"):
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
 
 # Кто может обращаться к API из браузера. По умолчанию — все ("*"), удобно для демо.
 # Для боевого сервера задайте переменные окружения, например:
@@ -161,6 +169,10 @@ class ChatSpeakIn(TTSIn):
     engine: Literal["silero", "edge"] = "silero"
 
 
+class PersonalSpeakIn(ChatSpeakIn):
+    engine: Literal["f5"] = "f5"
+
+
 @app.get("/health")
 def health():
     from tts import silero_provider
@@ -256,7 +268,7 @@ def detect_emotion(data: TextIn):
     return predict_emotion(data.text)
 
 
-def run_tts(data, *, detect_explicit=True):
+def run_tts(data, *, detect_explicit=True, personal=None):
     started = time.time()
     detection = predict_emotion(data.text) if detect_explicit or not data.emotion else None
     emotion = data.emotion or detection["emotion"]
@@ -269,15 +281,20 @@ def run_tts(data, *, detect_explicit=True):
         voice = "baya" if voice == "female" else "aidar"
 
     try:
-        result = synthesize(
-            data.text,
-            emotion=emotion,
-            engine=data.engine,
-            voice=voice,
-            nfe_step=data.nfe_step,
-            force=data.force,
-            allow_fallback=data.fallback,
-        )
+        if personal:
+            owner, reference = personal
+            path = accounts.audio_directory(owner) / f"{uuid.uuid4().hex}.wav"
+            result = synthesize_f5(data.text, emotion, path, nfe_step=data.nfe_step, reference=reference)
+        else:
+            result = synthesize(
+                data.text,
+                emotion=emotion,
+                engine=data.engine,
+                voice=voice,
+                nfe_step=data.nfe_step,
+                force=data.force,
+                allow_fallback=data.fallback,
+            )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except RuntimeError as error:
@@ -292,7 +309,7 @@ def run_tts(data, *, detect_explicit=True):
         "probabilities": detection["probabilities"] if detection else {},
         "engine": result.engine,
         "voice": result.voice,
-        "audio_url": "/audio/" + Path(result.audio_path).name,
+        "audio_url": ("/account/audio/" if personal else "/audio/") + Path(result.audio_path).name,
         "duration": result.duration,
         "timings": result.timings,
         "cached": result.cached,
@@ -314,6 +331,14 @@ def speak(data: SpeakIn):
 @app.post("/chat/speak")
 def speak_chat_reply(data: ChatSpeakIn):
     return run_tts(data, detect_explicit=False)
+
+
+@app.post("/account/speak")
+def speak_personal(data: PersonalSpeakIn, request: Request, response: Response):
+    accounts.same_origin(request)
+    owner = accounts.user_id(request)
+    response.headers["Cache-Control"] = "no-store"
+    return run_tts(data, detect_explicit=False, personal=(owner, accounts.saved_voice(owner)))
 
 
 @app.get("/")
@@ -341,7 +366,7 @@ def widget_js():
 
 
 # ---------------------------------------------------------------- опрос о качестве (шаг 10 плана)
-SURVEY_FILE = Path(__file__).resolve().parent / "data" / "survey.jsonl"
+SURVEY_FILE = accounts.DATA_DIR / "survey.jsonl"
 _survey_lock = threading.Lock()
 
 
@@ -444,7 +469,7 @@ def survey_summary():
 
 
 # Отдельный журнал сравнения голосов: последняя ревизия заменяет прежние оценки сессии.
-COMPARE_FILE = ROOT / "data" / "voice_comparison.jsonl"
+COMPARE_FILE = accounts.DATA_DIR / "voice_comparison.jsonl"
 _compare_lock = threading.Lock()
 COMPARE_VOICES = {"f5", "edge_f", "edge_m", "silero"}
 

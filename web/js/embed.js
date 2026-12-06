@@ -40,8 +40,6 @@ const els = {
   emotionBadge: $("#emotionBadge"),
   avatar2d: $("#avatar2d"),
   avatar3dCanvas: $("#avatar3d"),
-  characterName: $("#characterName"),
-  stage: $("#stage"),
   playBtn: $("#playBtn"),
   track: $("#track"),
   trackFill: $("#trackFill"),
@@ -102,7 +100,6 @@ const player = new SpeechPlayer({
   },
   onState(playing) {
     els.playBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
-    els.stage.classList.toggle("speaking", playing);
     if (playing) {
       setStatus("Говорю…");
     }
@@ -168,17 +165,12 @@ function currentCharacterId() {
   return state.mode === "2d" ? state.character2d : state.character3d;
 }
 
-function updateCharacterName() {
-  const character = characterList()[currentCharacterId()];
-  els.characterName.innerHTML = `<span class="speaking-dot"></span>${character ? character.name : ""}`;
-}
-
 function fillCharacterSelect() {
   els.characterSelect.innerHTML = Object.values(characterList())
     .map((character) => `<option value="${character.id}">${character.name}</option>`)
     .join("");
   els.characterSelect.value = currentCharacterId();
-  updateCharacterName();
+
 }
 
 function setMode(mode) {
@@ -420,7 +412,7 @@ function init() {
       state.character3d = characterId;
       avatar3d?.setCharacter(characterId);
     }
-    updateCharacterName();
+
   });
 
   els.speakBtn.addEventListener("click", speak);

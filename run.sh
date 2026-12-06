@@ -54,17 +54,16 @@ API_PID=$!
 
 if [ "${ENABLE_F5:-1}" = "0" ]; then
   echo "F5 отключён для этого запуска. Доступны Edge TTS и Silero."
-elif [ -x "venv_tts/bin/python" ] && [ -f "refs/wav/no_emotion.wav" ] && [ -f "models/f5_russian/model_last_inference.safetensors" ]; then
+elif [ -x "venv_tts/bin/python" ] && [ -f "models/f5_russian/vocab.txt" ] && [ -f "models/f5_russian/model_last_inference.safetensors" ]; then
   echo "Запускаю F5-TTS на http://127.0.0.1:8001 ..."
   ./venv_tts/bin/python -m uvicorn tts_service.f5_app:app --host 127.0.0.1 --port 8001 &
   F5_PID=$!
 else
-  echo "F5: нет окружения, весов или референсов; доступны Edge TTS и Silero."
-  echo "Запиши refs/raw/*.m4a и запусти ./venv/bin/python scripts/prepare_refs.py"
+  echo "F5: нет окружения или весов; доступны Edge TTS и Silero."
 fi
 
 echo
-echo "Демо:      ${BASE_URL}/"
+echo "Веб-сервис: ${BASE_URL}/"
 echo "Диалог:    ${BASE_URL}/chat"
 echo "Микрофон:  ${BASE_URL}/studio/live"
 echo "Виджет:    ${BASE_URL}/static/test_host.html"

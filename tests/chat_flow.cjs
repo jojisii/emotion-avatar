@@ -14,7 +14,11 @@ function element() {
     append(child) { child.parent = this; this.children.push(child); },
     remove() { this.parent.children = this.parent.children.filter(child => child !== this); },
     add(child) { this.append(child); },
-    querySelector: selector => document.querySelector(selector),
+    replaceChildren(...children) { this.children = []; children.forEach(child => this.append(child)); },
+    querySelector(selector) {
+      if (selector === "[data-personal-voice]") return this.children.find(child => "personalVoice" in (child.dataset || {}));
+      return document.querySelector(selector);
+    },
   };
 }
 
@@ -37,6 +41,24 @@ let emit;
 let delaySpeech = false;
 let finishSpeech;
 let speechSignal;
+let switchAccount;
+const archive = new Map();
+async function accountRequest(path, method = "GET", data) {
+  if (path === "/chats" && method === "POST") {
+    const chat = { id: "stored-chat", title: "Новый диалог", messages: [], revision: 0 };
+    archive.set(chat.id, chat);
+    return structuredClone(chat);
+  }
+  if (path === "/chats") return [...archive.values()];
+  const id = path.split("/").at(-1);
+  if (method === "DELETE") return archive.delete(id);
+  const thread = archive.get(id);
+  if (method === "PUT") {
+    assert.equal(data.revision, thread.revision);
+    Object.assign(thread, structuredClone(data), { title: data.messages[0].content, revision: thread.revision + 1 });
+  }
+  return structuredClone(thread);
+}
 
 async function fetch(url, options) {
   if (url === "/chat/config") {
@@ -71,8 +93,10 @@ async function fetch(url, options) {
 const code = fs.readFileSync("web/js/chat.js", "utf8").replace(/^import .*\n/gm, "");
 vm.runInNewContext(code, {
   document, fetch, TextDecoder, URLSearchParams, AbortController,
-  window: { location: { search: "" } },
-  Option: class {},
+  window: { location: { search: "" }, confirm: () => true },
+  Option: class { constructor(text, value) { Object.assign(this, element(), { text, value, dataset: {} }); } },
+  setupAccount: async (_node, callback) => { switchAccount = callback; },
+  accountRequest,
   setupAvatar: () => ({ setEmotion() {} }),
   SpeechPlayer: class { stop() {} async play(url) { played.push(url); } },
 });
@@ -151,5 +175,27 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   emit({ type: "error", message: "Модель недоступна" });
   await tick();
   assert.equal(input.value, "Новый текст во время ожидания");
-  console.log("Chat: Enter, Shift+Enter, continuation, speech fallback and cancellation OK");
+
+  await switchAccount({ username: "alice", has_voice: true });
+  assert.equal(document.querySelector("#chatArchive").hidden, false);
+  assert.ok(voice.children.find(child => child.value === "personal:personal"));
+  input.value = "Сохрани этот разговор";
+  keydown();
+  await tick();
+  assert.equal(archive.get("stored-chat").messages[0].content, "Сохрани этот разговор");
+  emit({ type: "delta", text: "Готово." });
+  emit({ type: "done", truncated: false });
+  await tick();
+  document.querySelector("#clearChat").click();
+  assert.equal(list.children.length, 0);
+  const select = document.querySelector("#savedChats");
+  select.value = "stored-chat";
+  select.change();
+  await tick();
+  assert.deepEqual(list.children.map(child => child.textContent), ["Вы — Сохрани этот разговор", "Персонаж — Готово."]);
+  document.querySelector("#deleteChat").click();
+  await tick();
+  assert.equal(archive.size, 0);
+  assert.equal(list.children.length, 0);
+  console.log("Chat: messaging, cancellation and account history lifecycle OK");
 })().catch(error => { console.error(error); process.exitCode = 1; });

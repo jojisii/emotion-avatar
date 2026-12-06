@@ -8,15 +8,16 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    ".gitignore", "emotion_api.py", "text_generation.py", "emotion_calibration.json",
+    ".gitignore", "emotion_api.py", "accounts.py", "text_generation.py", "emotion_calibration.json",
     "requirements.txt", "requirements-demo.txt", "requirements-f5.txt", "run.sh",
+    "Dockerfile", ".dockerignore", "compose.yaml", "DOCKER.md", "DESKTOP.md", ".github/workflows/windows-desktop.yml",
     "RESULTS.md", "EMBED.md", "docs/SOURCES.md", "data/results.csv",
     "data/train.csv", "data/test.csv", "data/prepared/manifest.json",
     "data/prepared/train.csv", "data/prepared/validation.csv", "data/prepared/test.csv",
     "data/generation/template/attempts.csv",
 )
 MODEL_FILES = ("config.json", "experiment.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json")
-SOURCE_DIRS = ("research", "tts", "tts_service", "tests")
+SOURCE_DIRS = ("desktop", "research", "tts", "tts_service", "tests")
 WEB_EXCLUSIONS = {"audio/f5"}
 
 
@@ -35,7 +36,7 @@ def prepare(destination):
         copy_file(path, code)
     for name in SOURCE_DIRS:
         for path in sorted((ROOT / name).rglob("*")):
-            if path.suffix in {".py", ".cjs"} and path.is_file():
+            if path.suffix in {".py", ".cjs", ".c", ".cs", ".ps1"} and path.is_file():
                 copy_file(path, code)
     for path in sorted((ROOT / "scripts").glob("*.py")):
         if path.name != Path(__file__).name:

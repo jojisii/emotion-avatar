@@ -39,6 +39,7 @@ Thumbs.db
 pytorch_model*.bin
 /submission/
 /emotion-models.zip
+/emotion-avatar-*.tar
 
 # Кэш, сгенерированный звук и журналы
 /cache/
@@ -53,4 +54,8 @@ pytorch_model*.bin
 /web/audio/comparison/f5_*
 /data/survey.jsonl
 /data/voice_comparison.jsonl
+/data/private/
 /поломки/
+
+# Локальные настольные сборки
+/dist/

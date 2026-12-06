@@ -25,3 +25,27 @@ git status --short
 Преподавателю отправь ссылку на репозиторий и ссылку на выпуск. README в репозитории содержит инструкции по запуску на macOS, Linux и Windows. Короткое сообщение может быть таким:
 
 «Здравствуйте! Отправляю исходники курсовой работы и готовые веса классификатора. Инструкция по запуску находится на главной странице репозитория. Архив весов доступен в разделе Releases. Для проверки озвучки можно использовать Silero, а для диалога локальную Gemma.»
+
+## Как обновить существующий репозиторий
+
+Эти команды предназначены для рабочей папки проекта, у которой уже настроен origin. Войди в GitHub в приложении GitHub Desktop или авторизуйся в Терминале обычным способом. Сначала проверь ветку и список файлов.
+
+```bash
+cd "/Users/mac/Desktop/deepseek/курсач/emotion_avatar2"
+git remote -v
+git branch --show-current
+git status --short --untracked-files=all
+```
+
+Если показана ветка main и адрес твоего репозитория, добавь изменения, проверь их, создай коммит и отправь его.
+
+```bash
+git add -A -- . ':!coursework' ':!output/pdf'
+git diff --cached --name-status
+git commit -m "Update desktop app and add Windows build"
+git push origin main
+```
+
+В списке должен быть файл .github/workflows/windows-desktop.yml. Локальная база аккаунтов, голосовые записи, виртуальные окружения и сборки из dist исключены правилами Git. Эти команды оставляют черновик курсовой и PDF локально.
+
+Открой вкладку [Actions в репозитории](https://github.com/jojisii/emotion-avatar/actions). Она находится в верхней строке рядом с Code и Pull requests. В узком окне вкладка может быть в меню с тремя точками. Слева выбери Windows desktop app, нажми Run workflow, введи тег выпуска с emotion-models.zip и запусти задание. В удачном запуске скачай ZIP Emotion-Avatar-Windows-x64 из Artifacts. После распаковки открой Emotion Avatar.exe на Windows. Если workflow не показан, проверь вкладку Code на основной ветке и наличие файла .github/workflows/windows-desktop.yml. [Справка GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)

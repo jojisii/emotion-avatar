@@ -78,6 +78,13 @@
   overflow-wrap: anywhere;
 }
 
+.chat-tools {
+  display: grid;
+  gap: .4rem;
+  max-height: min(36dvh, 16rem);
+  overflow: auto;
+}
+
 .workspace-settings {
   max-height: min(16rem, 37dvh);
   overflow: auto;
@@ -173,16 +180,8 @@
   white-space: pre-wrap;
 }
 
-.chat-embedded .avatar-workspace {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.chat-embedded .page-heading { padding-inline-end: 2.75rem; }
-
 .chat-embedded .mode-header {
-  position: absolute;
-  inset: 0.7rem var(--workbench-gutter) auto auto;
-  z-index: 2;
+  justify-content: flex-end;
 }
 
 .chat-autoplay {
@@ -209,9 +208,10 @@
 .chat-embedded .workspace-character { width: 100%; }
 
 @media (max-width: 680px) {
+  .avatar-workspace { height: auto; min-height: 100dvh; }
   .workspace-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(21rem, auto);
     gap: 0.5rem;
   }
 
@@ -227,4 +227,11 @@
   .workspace-settings {
     max-height: min(11rem, 29dvh);
   }
+
+  .workspace-controls { grid-template-rows: auto minmax(9rem, min(43dvh, 23rem)) auto; }
+  .chat-embedded .workspace-grid { grid-template-rows: auto minmax(21rem, auto); }
+}
+
+@media (min-width: 681px) and (max-height: 590px) {
+  .avatar-workspace { height: auto; min-height: 34rem; }
 }

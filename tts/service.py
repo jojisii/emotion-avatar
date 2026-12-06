@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import threading
 from pathlib import Path
 from time import monotonic
@@ -11,8 +12,8 @@ from .styles import EMOTIONS, ENGINES, EDGE_VOICES, is_valid_voice
 from .types import TTSResult
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE_DIR = ROOT / "cache" / "tts"
-REFS_FILE = ROOT / "refs" / "refs.json"
+CACHE_DIR = Path(os.getenv("AVATAR_CACHE_DIR") or ROOT / "cache") / "tts"
+REFS_FILE = Path(os.getenv("F5_REFS_FILE") or ROOT / "refs" / "refs.json")
 CKPT_FILE = ROOT / "models" / "f5_russian" / "model_last_inference.safetensors"
 _cache_locks = {}
 _cache_locks_guard = threading.Lock()

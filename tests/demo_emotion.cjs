@@ -12,7 +12,7 @@ async function run(name) {
  const context={console:{warn(){},log(){}},window,location:{origin:'http://localhost',search:''},URLSearchParams,
  document:{querySelector:get,documentElement:{style:{setProperty(){}}},addEventListener(){}},
  Avatar2D:Avatar,Avatar3D:class{constructor(){throw new Error('no WebGL in test');}},CHARACTERS_2D:{mika:{id:'mika',name:'Мика'}},CHARACTERS_3D:{robot:{id:'robot',name:'Робот'}},SpeechPlayer:Player,
- setTimeout:()=>1,clearTimeout(){},
+ setupPersonalVoice(){},setTimeout:()=>1,clearTimeout(){},
  fetch:async(url,opts)=>{
   const body=opts?JSON.parse(opts.body):null;calls.push({url,body});
   const detection={emotion:'no_emotion',raw_emotion:'surprise',confidence:.06,raw_confidence:.38,threshold_applied:true,probabilities:{surprise:.38,no_emotion:.06}};

@@ -1,7 +1,8 @@
 import { setupAvatar } from "./mode-avatar.js?v=liner-1";
 import { VisemeClassifier } from "./visemes.js";
-import { setupLiveCamera } from "./live-camera.js?v=camera-5";
+import { setupLiveCamera } from "./live-camera.js?v=camera-8";
 import { attachStreamWindow } from "./live-output.js?v=camera-1";
+import { setupAccount } from "./account.js?v=2";
 
 const status = document.querySelector("#status");
 let avatar;
@@ -13,10 +14,13 @@ try {
 }
 setupLiveCamera(avatar);
 attachStreamWindow(avatar);
+setupAccount(document.querySelector("#accountPanel"));
 const classifier = new VisemeClassifier();
 const button = document.querySelector("#mic");
 const preview = document.querySelector("#previewMouth");
 const present = document.querySelector("#present");
+const stage = document.querySelector("#liveStage");
+const leaveFullscreen = document.querySelector("#leaveFullscreen");
 const level = document.querySelector("#micLevel");
 const speechState = document.querySelector("#speechState");
 const sensitivity = document.querySelector("#micGain");
@@ -263,16 +267,28 @@ button.addEventListener("click", async () => {
 
 present.addEventListener("click", async () => {
   try {
-    const stage = document.querySelector("#liveStage");
     if (!stage.requestFullscreen) throw new Error("Полноэкранный режим недоступен");
     await stage.requestFullscreen();
   } catch {
     status.textContent = "Полноэкранный режим недоступен. Можно показать вкладку целиком.";
   }
 });
+leaveFullscreen.addEventListener("click", async () => {
+  if (document.fullscreenElement === stage) await document.exitFullscreen();
+});
+document.addEventListener("fullscreenchange", () => {
+  const active = document.fullscreenElement === stage;
+  if (active) {
+    leaveFullscreen.hidden = false;
+    leaveFullscreen.focus();
+  } else if (!leaveFullscreen.hidden) {
+    leaveFullscreen.hidden = true;
+    present.focus();
+  }
+});
 window.addEventListener("pagehide", stop);
 button.disabled = preview.disabled = false;
-present.disabled = !document.querySelector("#liveStage").requestFullscreen;
+present.disabled = !stage.requestFullscreen || !document.exitFullscreen;
 status.textContent = "Микрофон выключен";
 
 listMicrophones();

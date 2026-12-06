@@ -49,7 +49,7 @@ class APITests(unittest.TestCase):
             self.assertEqual(self.client.get(asset).status_code, 200)
         for path in ['/', '/chat', '/studio/live']:
             markup = self.client.get(path).text
-            self.assertIn('/static/css/style.css?v=lilac-1', markup)
+            self.assertIn('/static/css/style.css?v=', markup)
             self.assertIn('class="mode-header"', markup)
             self.assertIn('/static/js/theme.js?v=workbench-1', markup)
         for control in ['previewMouth', 'micLevel', 'present', 'camera', 'lockPresenter',

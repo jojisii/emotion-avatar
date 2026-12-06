@@ -31,6 +31,12 @@
 .studio .workspace-character svg { display: block; width: 100%; height: auto; }
 .studio .workspace-stage:fullscreen { background: var(--bg); width: 100vw; height: 100dvh; }
 .studio .workspace-stage:fullscreen .workspace-character { width: min(90vw, 76vh); }
+.studio #leaveFullscreen {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+}
 
 .studio .workspace-controls {
   display: grid;
@@ -46,7 +52,7 @@
 .studio .workspace-controls .hint,
 .studio .workspace-status { margin: 0; line-height: 1.5; }
 .studio .workspace-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
-.studio .workspace-actions .btn { flex: 0 1 auto; }
+.studio .workspace-actions .btn { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .studio .workspace-group {
   display: grid;
   gap: .55rem;
@@ -57,6 +63,7 @@
 .studio .workspace-group h2 { margin: 0; font-size: 1rem; }
 .studio .camera-calibration summary { cursor: pointer; }
 .studio .camera-calibration .workspace-field { margin-top: .55rem; }
+.studio select { max-width: 100%; }
 .studio :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .studio-output {

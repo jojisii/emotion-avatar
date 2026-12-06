@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Галерея аниме-аватаров</title>
-<link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+<link rel="stylesheet" href="/static/css/style.css?v=workbench-controls-2">
 <script src="/static/js/theme.js?v=workbench-1"></script>
 <style>
   h2 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; }
-  .row { display: grid; gap: 6px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; }
   .cell { background: var(--scene); border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 4px 0 2px; }
   .cell svg { width: 100%; height: auto; display: block; }
   .cell small { color: var(--muted); }
@@ -58,7 +58,6 @@ const avatars = [];
 if (mode === "big") {
   const row = document.createElement("div");
   row.className = "row";
-  row.style.gridTemplateColumns = `repeat(${chars.length}, 1fr)`;
   root.appendChild(row);
   for (const c of chars) {
     const a = new Avatar2D(cell(row, c), c);
@@ -73,7 +72,6 @@ if (mode === "big") {
     const row = document.createElement("div");
     row.className = "row";
     const items = mode === "visemes" ? VIS : EMOTIONS;
-    row.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
     root.appendChild(row);
     for (const item of items) {
       const a = new Avatar2D(cell(row, item), c);

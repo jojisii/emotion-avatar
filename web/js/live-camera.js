@@ -1,4 +1,4 @@
-import { PresenterTracker } from "./face-tracking.js?v=camera-5";
+import { PresenterTracker } from "./face-tracking.js?v=camera-7";
 
 const TASKS_VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32";
 const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -129,7 +129,7 @@ export function setupLiveCamera(avatar) {
     const { state, emotion } = tracker;
     const showChoice = tracker.examples.size > 0 && (state === "lost" || active.choosingCalibration);
     choice.hidden = !showChoice;
-    lock.disabled = showChoice;
+    lock.disabled = false;
     let message = state === "tracking"
       ? `Ведущий зафиксирован. Мимика — ${EMOTION_LABELS[emotion]}.`
       : STATE_MESSAGES[state];
@@ -254,7 +254,7 @@ export function setupLiveCamera(avatar) {
   lock.addEventListener("click", () => {
     const active = session;
     if (!active?.detectors) return;
-    if (active.tracker.examples.size) {
+    if (active.tracker.examples.size && choice.hidden) {
       active.choosingCalibration = true;
       showTrackingStatus(active);
       keepCalibration.focus();

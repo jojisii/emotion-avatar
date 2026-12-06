@@ -118,7 +118,7 @@ class ChatTests(unittest.TestCase):
 
     def test_installed_gemma_is_default_with_qwen_available(self):
         gemma = "gemma4:e4b-it-q4_K_M"
-        data = {"models": [{"name": gemma}, {"name": "qwen2.5:3b"}]}
+        data = {"models": [{"name": gemma.lower()}, {"name": "qwen2.5:3b"}]}
         with patch.dict("os.environ", {"OLLAMA_CHAT_MODEL": "", "OLLAMA_MODEL": ""}), patch(
             "text_generation.open_ollama", return_value=nullcontext(io.BytesIO(json.dumps(data).encode()))
         ):

@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -5,6 +6,7 @@ import urllib.error
 import urllib.request
 import wave
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 
@@ -14,6 +16,11 @@ from .types import TTSResult
 
 F5_URL = os.environ.get("F5_URL", "http://127.0.0.1:8001")
 F5_TIMEOUT = int(os.environ.get("F5_TIMEOUT", "600"))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 # у F5 нет word-boundary, поэтому раскладываем слова по длительности пропорционально
@@ -62,18 +69,29 @@ def normalize_loudness(path, target_rms=0.10, max_peak=0.9, max_gain=4.0):
         f.writeframes(out.tobytes())
 
 
-def synthesize_f5(text, emotion="no_emotion", out_path="audio/tts_f5.wav", speed=None, nfe_step=32, seed=None):
+def synthesize_f5(text, emotion="no_emotion", out_path="audio/tts_f5.wav", speed=None, nfe_step=32, seed=None,
+                  reference=None):
     prepared = normalize_text(text)
     if not prepared:
         raise ValueError("После очистки от текста ничего не осталось")
 
-    payload = json.dumps({
+    fields = {
         "text": prepared,
         "emotion": emotion,
         "speed": speed or F5_SPEED.get(emotion, 1.0),
         "nfe_step": nfe_step,
         "seed": seed,
-    }).encode("utf-8")
+    }
+    open_request = urllib.request.urlopen
+    if reference:
+        if urlsplit(F5_URL).hostname not in ("127.0.0.1", "::1", "localhost"):
+            raise RuntimeError("Для личного голоса запустите F5 на том же компьютере.")
+        open_request = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open
+        fields["reference"] = {
+            "audio": base64.b64encode(reference.wav).decode("ascii"),
+            "transcript": reference.transcript,
+        }
+    payload = json.dumps(fields).encode("utf-8")
 
     request = urllib.request.Request(
         F5_URL.rstrip("/") + "/tts",
@@ -83,7 +101,7 @@ def synthesize_f5(text, emotion="no_emotion", out_path="audio/tts_f5.wav", speed
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=F5_TIMEOUT) as response:
+        with open_request(request, timeout=F5_TIMEOUT) as response:
             audio = response.read()
             duration = float(response.headers.get("X-Audio-Duration", 0))
     except urllib.error.HTTPError as error:
@@ -107,7 +125,7 @@ def synthesize_f5(text, emotion="no_emotion", out_path="audio/tts_f5.wav", speed
         audio_path=str(out_path),
         engine="f5",
         emotion=emotion,
-        voice="f5_russian",
+        voice="personal" if reference else "f5_russian",
         text=prepared,
         duration=round(duration, 3),
         timings=estimate_timings(prepared, duration),

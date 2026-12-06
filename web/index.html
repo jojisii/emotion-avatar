@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Система озвучивания текста анимированным персонажем с учётом эмоциональной окраски">
   <title>Эмоциональный аватар — озвучка текста</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <link rel="stylesheet" href="/static/css/style.css?v=workbench-controls-2">
   <script src="/static/js/theme.js?v=workbench-1"></script>
 </head>
 <body class="workbench-page">
@@ -16,19 +16,17 @@
         <a class="btn btn-ghost" href="/chat">Диалог с ИИ</a>
         <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
       </nav>
+      <div id="accountPanel" class="mode-account"></div>
     </header>
     <div class="brand workbench-intro">
-        <div class="logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <circle cx="12" cy="12" r="8.5"></circle>
-            <path d="M9 10.2v.01M15 10.2v.01"></path>
-            <path d="M8.6 14c1 1.5 2.1 2.2 3.4 2.2s2.4-.7 3.4-2.2"></path>
-          </svg>
-        </div>
-        <div>
-          <h1 class="page-heading">Эмоциональный аватар</h1>
-          <p>Генерация текста → эмоция → голос → мимика</p>
-        </div>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.5"></circle>
+          <path d="M9 10.2v.01M15 10.2v.01"></path>
+          <path d="M8.6 14c1 1.5 2.1 2.2 3.4 2.2s2.4-.7 3.4-2.2"></path>
+        </svg>
+      </div>
+      <h1 class="page-heading">Эмоциональный аватар</h1>
     </div>
 
     <main class="layout">
@@ -103,12 +101,13 @@
               <option value="anger">Злость</option>
             </select>
           </div>
-          <div class="control-row">
+          <div class="control-row engine-control">
             <span>Движок</span>
             <div class="segmented" id="engineTabs">
               <button class="active" data-engine="silero">Silero<small>офлайн</small></button>
               <button data-engine="edge">Edge<small>облако</small></button>
-              <button data-engine="f5">F5-TTS<small>мой голос</small></button>
+              <button data-engine="f5">F5-TTS<small>готовый голос</small></button>
+              <button data-engine="personal" id="personalVoiceEngine" disabled>Свой голос<small>F5-TTS</small></button>
             </div>
           </div>
           <div class="control-row" id="voiceRow">
@@ -136,6 +135,21 @@
           </div>
         </div>
 
+        <details class="voice-card">
+          <summary><span>Своя запись голоса</span><span id="personalVoiceStatus" class="voice-status" hidden>Сохранён</span></summary>
+          <form id="personalVoiceForm" class="account-fields">
+            <label for="voiceTranscript">Текст для записи</label>
+            <p class="hint">Прочитайте фразу или замените её на те слова, которые произнесёте.</p>
+            <textarea id="voiceTranscript" maxlength="500" rows="2" required>Сегодня хорошая погода. Я открываю окно, слушаю звуки улицы и рассказываю небольшую историю.</textarea>
+            <div class="workspace-actions">
+              <button type="button" class="btn btn-ghost" id="recordVoice" disabled>Начать запись</button>
+              <button type="submit" class="btn btn-primary" id="saveVoice" disabled>Сохранить голос</button>
+            </div>
+            <audio id="recordingPreview" controls hidden></audio>
+            <p class="hint" id="recordingStatus" role="status">Чтобы сохранить запись, войдите через кнопку в шапке.</p>
+          </form>
+        </details>
+
         <div class="actions">
           <button class="btn btn-primary" id="speakBtn">Озвучить</button>
           <button class="btn btn-ghost" id="analyzeBtn" title="Переключить на автоматическое определение и проверить текст моделью">Определить по тексту</button>
@@ -158,7 +172,6 @@
         <div class="stage" id="stage">
           <div class="avatar" id="avatar2d"></div>
           <canvas id="avatar3d" hidden></canvas>
-          <div class="character-name" id="characterName"><span class="speaking-dot"></span>Мика</div>
         </div>
         <div class="audio-bar">
           <button class="play-btn" id="playBtn" disabled aria-label="Слушать">
@@ -181,16 +194,6 @@
         </div>
         <div class="probs" id="probs"></div>
         <p class="hint" id="analysisHint">Введите текст или выберите пример. Здесь появятся оценки модели, даже если эмоция озвучки задана вручную.</p>
-        <p class="hint">Параметры аудио ниже заполняются после нажатия «Озвучить».</p>
-
-        <div class="meta">
-          <div><span>Движок</span><b id="metaEngine">—</b></div>
-          <div><span>Голос</span><b id="metaVoice">—</b></div>
-          <div><span>Длительность</span><b id="metaDuration">—</b></div>
-          <div><span>Генерация</span><b id="metaLatency">—</b></div>
-        </div>
-        <p class="model-note">Ансамбль rubert-base + rubert-tiny2 · датасет CEDR</p>
-
         <div class="embed-box">
           <h3>Встроить на сайт</h3>
           <code id="embedCode"></code>
@@ -205,7 +208,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/static/js/app.js?v=liner-1"></script>
+  <script type="module" src="/static/js/app.js?v=studio-layout-1"></script>
   <script type="module" src="/static/js/generate.js?v=drafts-2"></script>
 </body>
 </html>

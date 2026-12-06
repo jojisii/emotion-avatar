@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Диалог с ИИ · Эмоциональный аватар</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
-  <link rel="stylesheet" href="/static/css/workspace.css?v=7">
+  <link rel="stylesheet" href="/static/css/style.css?v=workbench-controls-2">
+  <link rel="stylesheet" href="/static/css/workspace.css?v=9">
   <script src="/static/js/theme.js?v=workbench-1"></script>
 </head>
 <body class="workbench-page">
@@ -16,6 +16,7 @@
         <a class="btn btn-ghost" href="/chat" aria-current="page">Диалог с ИИ</a>
         <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
       </nav>
+      <div id="accountPanel" class="mode-account"></div>
     </header>
     <h1 class="page-heading">Диалог с ИИ</h1>
     <div class="workspace-grid">
@@ -54,7 +55,15 @@
         </details>
       </aside>
       <section class="workspace-controls" aria-label="Переписка">
-        <p id="chatModel" class="hint" role="status">Загружаю настройки моделей…</p>
+        <div class="chat-tools">
+          <div id="chatArchive" class="dialog-archive" hidden>
+            <label for="savedChats">Сохранённые диалоги
+              <select id="savedChats"></select>
+            </label>
+            <button type="button" class="btn btn-ghost" id="deleteChat" disabled>Удалить диалог</button>
+          </div>
+          <p id="chatModel" class="hint" role="status">Загружаю настройки моделей…</p>
+        </div>
         <ul id="messages" class="dialog-messages" aria-label="Переписка" aria-live="polite" tabindex="0"></ul>
         <div class="chat-composer">
           <form id="chatForm" class="workspace-field">
@@ -75,6 +84,6 @@
       </section>
     </div>
   </main>
-  <script type="module" src="/static/js/chat.js?v=local-chat-8"></script>
+  <script type="module" src="/static/js/chat.js?v=layout-2"></script>
 </body>
 </html>

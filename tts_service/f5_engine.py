@@ -1,7 +1,9 @@
 import os
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
+import hashlib
 import json
+import secrets
 import threading
 from pathlib import Path
 
@@ -10,7 +12,7 @@ import soundfile as sf
 import torch
 import torchaudio
 from f5_tts.api import F5TTS
-from f5_tts.infer.utils_infer import preprocess_ref_audio_text
+from f5_tts.infer import utils_infer
 
 from tts_service.f5_compat import install
 install()
@@ -85,6 +87,7 @@ class F5Engine:
             ckpt_file=str(CKPT_FILE),
             vocab_file=str(VOCAB_FILE),
             device=DEVICE,
+            vocoder_local_path=os.getenv("F5_VOCODER_DIR") or None,
         )
         print("F5 устройство:", DEVICE)
         self.lock = threading.Lock()
@@ -92,11 +95,11 @@ class F5Engine:
 
     @staticmethod
     def _load_refs():
+        if not REFS_FILE.is_file():
+            return {}
         refs = json.loads(REFS_FILE.read_text(encoding="utf-8"))
         if not refs.get("no_emotion", {}).get("audio"):
-            raise RuntimeError(
-                "Нет опорного референса no_emotion. Запиши его и запусти scripts/prepare_refs.py."
-            )
+            return {}
 
         missing = [name for name, ref in refs.items() if not ref.get("audio")]
         if missing:
@@ -106,18 +109,20 @@ class F5Engine:
     def ready_emotions(self):
         return [name for name, ref in self.refs.items() if ref.get("audio")]
 
-    def synthesize(self, text, emotion, out_path, speed=None, nfe_step=32, seed=None):
-        emotion = emotion if emotion in self.refs else "no_emotion"
-        ref = self.refs[emotion]
-        if not ref.get("audio"):
-            print(f"Нет референса для {emotion}, использую no_emotion")
-            emotion = "no_emotion"
-            ref = self.refs[emotion]
+    def synthesize(self, text, emotion, out_path, speed=None, nfe_step=32, seed=None, reference=None):
+        personal = reference is not None
+        if reference is None:
+            ref = self.refs.get(emotion) or {}
+            if not ref.get("audio"):
+                ref = self.refs.get("no_emotion")
+            if not ref:
+                raise ValueError("Для F5 выберите сохранённый личный голос или подготовьте демонстрационный референс.")
+            reference = (ROOT / ref["audio"], ref["text"])
+        ref_file, ref_text = reference
         prepared = normalize_text(text)
         if not prepared:
             raise ValueError("После очистки от текста ничего не осталось")
 
-        ref_file = ROOT / ref["audio"]
         if not ref_file.exists():
             raise FileNotFoundError(f"Нет аудио референса: {ref_file}")
 
@@ -125,33 +130,33 @@ class F5Engine:
         out_path = Path(out_path)
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Повторяем расчёт F5, но с запасом: предварительная обработка
-        # кэшируется, поэтому infer возьмёт ровно тот же референс.
-        ref_audio, ref_text_ready = preprocess_ref_audio_text(
-            str(ref_file), ref["text"], show_info=_silent
-        )
-        ref_info = sf.info(ref_audio)
-        ref_seconds = ref_info.frames / ref_info.samplerate
-        ref_bytes = max(1, len(ref_text_ready.encode("utf-8")))
-        gen_bytes = max(1, len(prepared.encode("utf-8")))
-        gen_seconds = ref_seconds * gen_bytes / ref_bytes / speed
-        fix_duration = ref_seconds + gen_seconds * DURATION_MARGIN + TAIL_SECONDS
-
-        # одна модель на процесс — не даём двум запросам считать одновременно
+        # Препроцессор и инференс используют общий словарь временных записей F5.
         with self.lock:
-            self.model.infer(
-                ref_file=str(ref_file),
-                ref_text=ref["text"],
-                gen_text=prepared,
-                speed=speed,
-                nfe_step=nfe_step,
-                cfg_strength=2.0,
-                sway_sampling_coef=-1,
-                fix_duration=fix_duration,
-                file_wave=str(out_path),
-                remove_silence=False,
-                seed=seed,
-            )
+            audio_hash = hashlib.md5(ref_file.read_bytes()).hexdigest() if personal else None
+            try:
+                ref_audio, ready_text = utils_infer.preprocess_ref_audio_text(str(ref_file), ref_text, show_info=_silent)
+                info = sf.info(ref_audio)
+                ref_seconds = info.frames / info.samplerate
+                reference_size = max(1, len(ready_text.encode("utf-8")))
+                generated = ref_seconds * len(prepared.encode("utf-8")) / reference_size / speed
+                self.model.infer(
+                    ref_file=str(ref_file),
+                    ref_text=ref_text,
+                    gen_text=prepared,
+                    speed=speed,
+                    nfe_step=nfe_step,
+                    cfg_strength=2.0,
+                    sway_sampling_coef=-1,
+                    fix_duration=ref_seconds + generated * DURATION_MARGIN + TAIL_SECONDS,
+                    file_wave=str(out_path),
+                    remove_silence=False,
+                    seed=secrets.randbits(32) if seed is None else seed % (2 ** 32),
+                )
+            finally:
+                if audio_hash:
+                    cached = utils_infer._ref_audio_cache.pop(audio_hash, None)
+                    if cached:
+                        Path(cached).unlink(missing_ok=True)
 
         _trim_tail(out_path)
         return out_path

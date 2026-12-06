@@ -1,5 +1,6 @@
 import { setupAvatar } from "./mode-avatar.js?v=liner-1";
 import { SpeechPlayer } from "./player.js?v=interruptible-1";
+import { accountRequest, setupAccount } from "./account.js?v=2";
 
 const avatar = setupAvatar();
 const player = new SpeechPlayer({
@@ -22,6 +23,11 @@ const clearChat = document.querySelector("#clearChat");
 const continueChat = document.querySelector("#continueChat");
 const replay = document.querySelector("#replay");
 const list = document.querySelector("#messages");
+const accountPanel = document.querySelector("#accountPanel");
+const archive = document.querySelector("#chatArchive");
+const savedChats = document.querySelector("#savedChats");
+const deleteChat = document.querySelector("#deleteChat");
+const GUEST_CHAT = "avatar.chat.guest";
 const modelNames = {
   "qwen2.5:3b": "Qwen 3B",
   "qwen2.5:1.5b": "Qwen 1.5B · компактная",
@@ -34,6 +40,8 @@ const voices = new Map();
 let audio;
 let busy = false;
 let speakingRequest;
+let account;
+let activeChat;
 
 async function request(path, options) {
   const response = await fetch(path, options);
@@ -57,6 +65,76 @@ function renderMessage(role, content) {
   list.append(item);
   list.scrollTop = list.scrollHeight;
   return item;
+}
+
+function replaceHistory(messages = [], truncated = false) {
+  history.length = 0;
+  history.push(...messages);
+  list.replaceChildren();
+  for (const message of history) renderMessage(message.role, message.content);
+  stopSpeech();
+  avatar.setEmotion("no_emotion");
+  audio = null;
+  replay.disabled = history.at(-1)?.role !== "assistant";
+  clearChat.disabled = !history.length && !activeChat;
+  continueChat.hidden = !truncated;
+}
+
+async function showSavedChats() {
+  const chats = await accountRequest("/chats");
+  savedChats.replaceChildren(new Option("Новый диалог", ""));
+  for (const chat of chats) savedChats.add(new Option(chat.title, chat.id));
+  savedChats.value = activeChat?.id || "";
+  deleteChat.disabled = !activeChat;
+  return chats;
+}
+
+async function openSavedChat(id) {
+  activeChat = id ? await accountRequest(`/chats/${id}`) : null;
+  replaceHistory(activeChat?.messages, activeChat?.truncated);
+  savedChats.value = activeChat?.id || "";
+  deleteChat.disabled = !activeChat;
+}
+
+function showPersonalVoice(hasVoice) {
+  const key = "personal:personal";
+  voiceSelect.querySelector('[data-personal-voice]')?.remove();
+  voices.delete(key);
+  if (!hasVoice) return;
+  const option = new Option("Свой голос · F5-TTS", key);
+  option.dataset.personalVoice = "";
+  voiceSelect.add(option);
+  voices.set(key, { engine: "personal", voice: "personal" });
+}
+
+async function switchAccount(user) {
+  account = user;
+  activeChat = null;
+  archive.hidden = !user.username;
+  showPersonalVoice(user.has_voice);
+  if (user.username) {
+    replaceHistory();
+    const chats = await showSavedChats();
+    if (chats.length) await openSavedChat(chats[0].id);
+  } else {
+    let guest;
+    try { guest = JSON.parse(sessionStorage.getItem(GUEST_CHAT)); } catch {}
+    replaceHistory(guest?.messages, guest?.truncated);
+  }
+}
+
+async function saveHistory(messages, truncated, beforeReply = false) {
+  if (account?.username) {
+    if (!activeChat) activeChat = await accountRequest("/chats", "POST");
+    const saved = await accountRequest(`/chats/${activeChat.id}`, "PUT", {
+      revision: activeChat.revision, messages, truncated,
+    });
+    activeChat.revision = saved.revision;
+    return;
+  }
+  if (!beforeReply) {
+    try { sessionStorage.setItem(GUEST_CHAT, JSON.stringify({ messages, truncated })); } catch {}
+  }
 }
 
 function loadVoices(catalog) {
@@ -158,8 +236,9 @@ function prepareSpeech(text) {
 function synthesize(text, signal, useEmotion = false) {
   const voice = voices.get(voiceSelect.value);
   if (!voice) throw new Error("Список голосов не загрузился. Обновите страницу.");
-  return post("/chat/speak", {
-    text, engine: voice.engine, voice: voice.voice, fallback: voice.engine === "edge" && fallback.checked,
+  const personal = voice.engine === "personal";
+  return post(personal ? "/account/speak" : "/chat/speak", {
+    text, engine: personal ? "f5" : voice.engine, voice: voice.voice, fallback: voice.engine === "edge" && fallback.checked,
     emotion: useEmotion && expression.value === "auto" ? null : "no_emotion",
   }, signal);
 }
@@ -224,6 +303,8 @@ async function voiceReply(signal) {
 async function run(action) {
   if (busy) return;
   busy = true;
+  accountPanel.inert = true;
+  savedChats.disabled = deleteChat.disabled = true;
   send.disabled = replay.disabled = expression.disabled = modelSelect.disabled = clearChat.disabled = continueChat.disabled = true;
   voiceSelect.disabled = voicePreview.disabled = true;
   try {
@@ -232,8 +313,11 @@ async function run(action) {
     showError(error);
   } finally {
     busy = expression.disabled = false;
+    accountPanel.inert = false;
+    savedChats.disabled = false;
+    deleteChat.disabled = !activeChat;
     send.disabled = modelSelect.disabled = continueChat.disabled = !available;
-    clearChat.disabled = history.length === 0;
+    clearChat.disabled = !history.length && !activeChat;
     voiceSelect.disabled = voicePreview.disabled = voices.size === 0;
     replay.disabled = history.at(-1)?.role !== "assistant";
   }
@@ -252,18 +336,28 @@ function submitMessage(content, fromInput = false) {
     const userItem = renderMessage(user.role, user.content);
     const answerItem = renderMessage("assistant", "…");
     let answer;
+    let savedUser = false;
     try {
-      answer = await streamReply([...history.slice(-8), user], answerItem);
+      if (account?.username) {
+        await saveHistory([...history, user], false, true);
+        savedUser = true;
+      }
+      const context = [...history.slice(-8), user];
+      if (savedUser) history.push(user);
+      answer = await streamReply(context, answerItem);
     } catch (error) {
-      userItem.remove();
+      if (!savedUser) userItem.remove();
       answerItem.remove();
       if (submittedDraft !== null && input.value === "") input.value = submittedDraft;
       throw error;
     }
-    history.push(user, { role: "assistant", content: answer.text });
+    if (!savedUser) history.push(user);
+    history.push({ role: "assistant", content: answer.text });
     continueChat.hidden = !answer.truncated;
     audio = null;
     status.textContent = answer.truncated ? "Ответ достиг лимита длины." : "Ответ готов.";
+    await saveHistory(history, answer.truncated);
+    if (account?.username) await showSavedChats();
     if (autoplay.checked) void runSpeech(voiceReply);
   });
 }
@@ -311,17 +405,31 @@ expression.addEventListener("change", () => {
   avatar.setEmotion("no_emotion");
 });
 clearChat.addEventListener("click", () => {
-  history.length = 0;
-  list.replaceChildren();
-  stopSpeech();
-  avatar.setEmotion("no_emotion");
-  audio = null;
-  replay.disabled = clearChat.disabled = true;
-  continueChat.hidden = true;
+  activeChat = null;
+  replaceHistory();
+  savedChats.value = "";
+  deleteChat.disabled = true;
+  if (!account?.username) {
+    try { sessionStorage.removeItem(GUEST_CHAT); } catch {}
+  }
   status.textContent = "";
 });
-if (new URLSearchParams(window.location.search).get("embed") === "1") {
+savedChats.addEventListener("change", () => {
+  const id = savedChats.value;
+  void run(async () => { await openSavedChat(id); status.textContent = ""; });
+});
+deleteChat.addEventListener("click", () => {
+  if (!activeChat || !window.confirm("Удалить этот диалог?")) return;
+  void run(async () => {
+    await accountRequest(`/chats/${activeChat.id}`, "DELETE");
+    await openSavedChat("");
+    await showSavedChats();
+    status.textContent = "Диалог удалён.";
+  });
+});
+const embeddedChat = new URLSearchParams(window.location.search).get("embed") === "1";
+if (embeddedChat) {
   document.querySelector(".mode-nav").hidden = true;
   document.body.classList.add("chat-embedded");
 }
-showModel();
+setupAccount(accountPanel, switchAccount, { offerEntry: !embeddedChat }).then(showModel);

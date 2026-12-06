@@ -126,8 +126,9 @@ def open_ollama(endpoint, payload=None, *, timeout=None):
     if timeout is None:
         # Первый ответ Gemma включает загрузку более тяжёлых весов.
         timeout = 120 if payload and payload.get("model") in GEMMA_MODELS else 45
+    base_url = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
     request = urllib.request.Request(
-        f"http://127.0.0.1:11434/api/{endpoint}",
+        f"{base_url}/api/{endpoint}",
         data=None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
@@ -181,10 +182,10 @@ def chat_configuration():
         if not isinstance(entries, list):
             raise ValueError("Ollama вернул некорректный список моделей.")
         installed = {
-            item["name"] for item in entries
+            item["name"].casefold() for item in entries
             if isinstance(item, dict) and isinstance(item.get("name"), str)
         }
-        models = [name for name in supported if name in installed]
+        models = [name for name in supported if name.casefold() in installed]
         # Каталог уже отсортирован с настроенной моделью на первом месте.
         return {"model": models[0] if models else default, "models": models, "online": True}
     except (RuntimeError, ValueError):

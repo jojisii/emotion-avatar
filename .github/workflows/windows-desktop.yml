@@ -1,0 +1,72 @@
+name: Windows desktop app
+
+on:
+  workflow_dispatch:
+    inputs:
+      weights_tag:
+        description: Release tag containing emotion-models.zip
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: f5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - uses: actions/setup-python@v5
+        id: api
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Download classifier weights from the project release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEIGHTS_TAG: ${{ inputs.weights_tag }}
+        run: gh release download $env:WEIGHTS_TAG --pattern emotion-models.zip
+      - name: Build Windows application
+        env:
+          API_PYTHON: ${{ steps.api.outputs.python-path }}
+          F5_PYTHON: ${{ steps.f5.outputs.python-path }}
+        run: ./desktop/build-windows.ps1 -EmotionModelsZip emotion-models.zip -ApiPython $env:API_PYTHON -F5Python $env:F5_PYTHON
+      - name: Start the desktop executable and check its API
+        shell: pwsh
+        run: |
+          Start-Process -FilePath (Resolve-Path 'dist/Emotion Avatar Windows x64/Emotion Avatar.exe')
+          $Ready = $false
+          for ($Attempt = 0; $Attempt -lt 90; $Attempt++) {
+            try {
+              $Page = Invoke-WebRequest http://127.0.0.1:8765/studio/live -TimeoutSec 3
+              $Ready = $Page.Content.Contains('id="leaveFullscreen"')
+              if ($Ready) { break }
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $Ready) { throw 'The bundled desktop service did not serve the live studio.' }
+          $Silero = Invoke-RestMethod http://127.0.0.1:8765/tts -Method Post -ContentType 'application/json; charset=utf-8' -TimeoutSec 120 -Body '{"text":"Привет!","engine":"silero"}'
+          if ($Silero.engine -ne 'silero' -or $Silero.duration -le 0) { throw 'Silero synthesis failed.' }
+          $F5Ready = $false
+          for ($Attempt = 0; $Attempt -lt 60; $Attempt++) {
+            $Health = Invoke-RestMethod http://127.0.0.1:8765/health -TimeoutSec 5
+            if ($Health.f5.status -eq 'ok') { $F5Ready = $true; break }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $F5Ready) { throw 'The bundled F5 service did not start.' }
+          $F5 = Invoke-RestMethod http://127.0.0.1:8765/tts -Method Post -ContentType 'application/json; charset=utf-8' -TimeoutSec 300 -Body '{"text":"Привет!","engine":"f5","nfe_step":8}'
+          if ($F5.engine -ne 'f5' -or $F5.duration -le 0) { throw 'F5 synthesis failed.' }
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emotion-Avatar-Windows-x64
+          path: dist/Emotion Avatar Windows x64
+          compression-level: 1
+          if-no-files-found: error

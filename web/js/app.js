@@ -1,3 +1,4 @@
+import { setupPersonalVoice } from "./personal-voice.js?v=2";
 import { Avatar2D, CHARACTERS_2D } from "./avatar2d.js?v=liner-1";
 import { Avatar3D, CHARACTERS_3D } from "./avatar3d.js";
 import { SpeechPlayer } from "./player.js";
@@ -28,10 +29,10 @@ let voiceCatalog = {
   f5: [],
 };
 const DEFAULT_VOICE = { edge: "female", silero: "baya", f5: "f5_russian" };
-const ENGINE_NAMES = { edge: "Edge TTS", silero: "Silero", f5: "F5-TTS" };
 const ENGINE_HINTS = {
   edge: "Edge TTS: облачные голоса Microsoft. Если синтез не завершится за 5 секунд, можно автоматически перейти на Silero.",
   silero: "Silero: русские голоса, работают офлайн на вашем компьютере, около секунды на фразу. Эмоция задаётся темпом и высотой.",
+  personal: "Озвучивает локальная F5 по сохранённой записи.",
   f5: "F5-TTS: локальная русская модель, клонирует твой голос по референсам. На M3 Pro короткая фраза — 10–30 секунд, длинный текст — до минуты; повторные фразы берутся из кэша.",
 };
 
@@ -71,8 +72,6 @@ const els = {
   emotionBadge: $("#emotionBadge"),
   avatar2d: $("#avatar2d"),
   avatar3dCanvas: $("#avatar3d"),
-  characterName: $("#characterName"),
-  stage: $("#stage"),
   playBtn: $("#playBtn"),
   track: $("#track"),
   trackFill: $("#trackFill"),
@@ -82,10 +81,6 @@ const els = {
   modelEmotion: $("#modelEmotion"),
   analysisHint: $("#analysisHint"),
   probs: $("#probs"),
-  metaEngine: $("#metaEngine"),
-  metaVoice: $("#metaVoice"),
-  metaDuration: $("#metaDuration"),
-  metaLatency: $("#metaLatency"),
   embedCode: $("#embedCode"),
   copyScript: $("#copyScript"),
   copyIframe: $("#copyIframe"),
@@ -117,7 +112,6 @@ const player = new SpeechPlayer({
   },
   onState(playing) {
     els.playBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
-    els.stage.classList.toggle("speaking", playing);
     if (playing) {
       setStatus("Говорю…");
     }
@@ -235,18 +229,13 @@ function currentCharacterId() {
   return state.mode === "2d" ? state.character2d : state.character3d;
 }
 
-function updateCharacterName() {
-  const character = characterList()[currentCharacterId()];
-  els.characterName.innerHTML = `<span class="speaking-dot"></span>${character ? character.name : ""}`;
-}
-
 function fillCharacterSelect() {
   const list = characterList();
   els.characterSelect.innerHTML = Object.values(list)
     .map((character) => `<option value="${character.id}">${character.name}</option>`)
     .join("");
   els.characterSelect.value = currentCharacterId();
-  updateCharacterName();
+
 }
 
 function setCharacter(characterId) {
@@ -257,7 +246,7 @@ function setCharacter(characterId) {
     state.character3d = characterId;
     avatar3d?.setCharacter(characterId);
   }
-  updateCharacterName();
+
 }
 
 function setMode(mode) {
@@ -282,7 +271,7 @@ function setEngine(engine) {
   for (const button of els.engineTabs.querySelectorAll("button")) {
     button.classList.toggle("active", button.dataset.engine === engine);
   }
-  const isF5 = engine === "f5";
+  const isF5 = engine === "f5" || engine === "personal";
   els.voiceRow.hidden = isF5;
   els.fallbackRow.hidden = engine !== "edge";
   els.qualityRow.hidden = !isF5;
@@ -312,27 +301,6 @@ async function loadVoiceCatalog() {
   } catch (error) {
     console.warn("Не удалось получить список голосов, использую запасной:", error);
   }
-}
-
-function engineLabel(engine) {
-  return ENGINE_NAMES[engine] || engine;
-}
-
-function voiceLabel(data) {
-  if (data.engine === "f5") {
-    return "Мой голос (F5)";
-  }
-  const voices = voiceCatalog[data.engine] || [];
-  // сервер отдаёт для Edge полное имя голоса, поэтому ищем и по id, и по выбранному в списке
-  const found = voices.find((voice) => voice.id === data.voice) || voices.find((voice) => voice.id === state.voice);
-  return found ? found.name : data.voice;
-}
-
-function updateMeta(data) {
-  els.metaEngine.textContent = engineLabel(data.engine);
-  els.metaVoice.textContent = voiceLabel(data);
-  els.metaDuration.textContent = `${Number(data.duration || 0).toFixed(1)} с`;
-  els.metaLatency.textContent = `${Number(data.latency || 0).toFixed(2)} с${data.cached ? " · кэш" : ""}`;
 }
 
 function setAudio(data) {
@@ -377,7 +345,7 @@ async function speak() {
 
   setBusy(
     true,
-    state.engine === "f5"
+    ["f5", "personal"].includes(state.engine)
       ? "F5-TTS синтезирует речь. Короткая фраза — 10–30 секунд, длинная — до минуты…"
       : state.engine === "silero"
         ? "Silero синтезирует речь (первый запуск загружает модель)…"
@@ -385,13 +353,13 @@ async function speak() {
   );
 
   try {
-    const response = await fetch(`${API}/speak`, {
+    const response = await fetch(`${API}${state.engine === "personal" ? "/account/speak" : "/speak"}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         text,
         emotion: state.forcedEmotion,
-        engine: state.engine,
+        engine: state.engine === "personal" ? "f5" : state.engine,
         voice: state.voice,
         nfe_step: state.quality,
         fallback: els.fallbackChk.checked,
@@ -408,7 +376,6 @@ async function speak() {
     if (data.detection) { ++analysisRequest; showAnalysis(data.detection); }
     else if (data.emotion_source === "explicit") refreshAnalysis(text);
     else { ++analysisRequest; showAnalysis(data); }
-    updateMeta(data);
     setAudio(data);
     setBusy(false);
     setStatus(
@@ -636,3 +603,15 @@ function init() {
 }
 
 init();
+
+setupPersonalVoice((hasVoice, justSaved) => {
+  const button = $("#personalVoiceEngine");
+  button.disabled = !hasVoice;
+  if (justSaved) setEngine("personal");
+  else if (!hasVoice && state.engine === "personal") setEngine("silero");
+  if (!hasVoice && state.lastResult?.voice === "personal") {
+    player.stop();
+    state.lastUrl = state.lastResult = null;
+    els.playBtn.disabled = true;
+  }
+});

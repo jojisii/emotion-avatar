@@ -8,8 +8,13 @@ const SHAPE_PAIRS = [[33, 133], [263, 362], [133, 362], [129, 358], [168, 1], [1
 
 const FEATURE_SCALES = {
   innerBrow: 0.19, outerBrow: 0.16, browDown: 0.20, browLift: 0.027,
-  eyesWide: 0.16, eyeOpening: 0.022, squint: 0.16,
+  browCompression: 0.033, medialBrowDrop: 0.022,
+  eyesWide: 0.16, eyeOpening: 0.022, eyeTightening: 0.022, squint: 0.16,
   smile: 0.22, frown: 0.14, press: 0.14, mouthCorner: 0.034, mouthWidth: 0.036,
+};
+const EXPRESSION_CUES = {
+  sadness: ["innerBrow", "outerBrow", "browDown", "frown", "mouthCorner"],
+  anger: ["innerBrow", "browDown", "browLift", "browCompression", "medialBrowDrop", "squint", "eyeTightening", "press"],
 };
 
 function describeFace(points, aspect) {
@@ -77,6 +82,9 @@ function expressionMeasures({ points, vertical, horizontal }) {
     rightEyeOpening: height(374) - height(386),
     leftBrowHeight: (height(33) + height(133)) / 2 - height(105),
     rightBrowHeight: (height(263) + height(362)) / 2 - height(334),
+    innerBrowDistance: Math.abs(horizontal(points[336]) - horizontal(points[107])),
+    leftMedialBrow: height(133) - height(107),
+    rightMedialBrow: height(362) - height(336),
   };
 }
 
@@ -97,8 +105,11 @@ function expressionSignals(features, baseline) {
     outerBrow: both("browOuterUp"),
     browDown: both("browDown"),
     browLift: Math.min(change("leftBrowHeight"), change("rightBrowHeight")),
+    browCompression: -change("innerBrowDistance"),
+    medialBrowDrop: Math.min(-change("leftMedialBrow"), -change("rightMedialBrow")),
     eyesWide: both("eyeWide"),
     eyeOpening: Math.min(change("leftEyeOpening"), change("rightEyeOpening")),
+    eyeTightening: Math.min(-change("leftEyeOpening"), -change("rightEyeOpening")),
     squint: both("eyeSquint"),
     smile: both("mouthSmile"),
     frown: both("mouthFrown"),
@@ -112,21 +123,25 @@ function expressionSignals(features, baseline) {
 
 function automaticExpression(signals) {
   const { innerBrow, outerBrow, browDown, browLift, eyesWide, eyeOpening,
-    squint, smile, frown, press, mouthCorner, mouthWidth, mouthOpening, jawOpen } = signals;
+    browCompression, medialBrowDrop, eyeTightening, squint, smile, frown, press,
+    mouthCorner, mouthWidth, mouthOpening, jawOpen } = signals;
   const eyesOpen = eyesWide > 0.1 || eyeOpening > 0.016;
   const eyebrowsUp = outerBrow > 0.12 || browLift > 0.024 || innerBrow > 0.24;
   const jawDown = jawOpen > 0.23 || mouthOpening > 0.055;
 
-  if (browDown < 0.18 && eyesOpen && eyebrowsUp) return "surprise";
+  const furrow = browCompression > 0.026 && medialBrowDrop > 0.013;
+  if (!furrow && browDown < 0.18 && eyesOpen && eyebrowsUp) return "surprise";
 
   // Use several cues before choosing a face. Speech by itself also changes the mouth.
-  const downturned = frown > 0.12 || mouthCorner < -0.02;
-  const sadBrow = innerBrow > 0.11 &&
-    (outerBrow < 0.1 || innerBrow - outerBrow > 0.12);
-  if (downturned && sadBrow && !eyesOpen && !jawDown && browLift < 0.024) return "sadness";
+  const downturned = mouthCorner < -0.022 || frown > 0.19;
+  const sadBrow = innerBrow > 0.08 && innerBrow > outerBrow + 0.045;
+  if (!furrow && downturned && sadBrow && !eyesOpen && (!jawDown || browLift < 0.012)) return "sadness";
 
-  const tense = squint > 0.1 || press > 0.1;
-  if (innerBrow < 0.16 && (browDown > 0.36 || (browDown > 0.15 && tense))) return "anger";
+  const tense = squint > 0.065 || press > 0.085 || eyeTightening > 0.012;
+  const knittedBrow = browDown > 0.12 || (browDown > 0.065 && browLift < -0.021);
+  const pronouncedFurrow = browCompression > 0.04 && medialBrowDrop > 0.018;
+  if ((furrow && (pronouncedFurrow || tense)) ||
+      (innerBrow < 0.16 && (browDown > 0.28 || (knittedBrow && tense)))) return "anger";
 
   const smileShape = mouthCorner > 0.014 && mouthWidth > 0.014;
   if (smile > 0.16 && (smileShape || (smile > 0.32 && mouthCorner >= 0)) && frown < 0.12) return "joy";
@@ -144,11 +159,17 @@ function alignment(left, right) {
   return dot / (Math.hypot(...left) * Math.hypot(...right) || 1);
 }
 
+function expressionCues(vector, emotion) {
+  const cues = EXPRESSION_CUES[emotion];
+  return cues ? Object.keys(FEATURE_SCALES).flatMap((key, index) => cues.includes(key) ? [vector[index]] : []) : vector;
+}
+
 function personalizedExpression(vector, examples) {
-  const strength = Math.hypot(...vector);
   const matches = [...examples].flatMap(([emotion, example]) => {
-    const similarity = alignment(vector, example);
-    return strength >= Math.max(0.9, Math.hypot(...example) * 0.38)
+    const current = expressionCues(vector, emotion);
+    const template = expressionCues(example, emotion);
+    const similarity = alignment(current, template);
+    return Math.hypot(...current) >= Math.max(0.75, Math.hypot(...template) * 0.38)
       ? [{ emotion, similarity }] : [];
   }).sort((left, right) => right.similarity - left.similarity);
   const [best, second] = matches;
@@ -219,8 +240,11 @@ export class PresenterTracker {
     const average = vectors[0]?.map((_, index) =>
       vectors.reduce((sum, row) => sum + row[index], 0) / vectors.length
     );
-    const strong = vectors.length >= 4 && Math.hypot(...average) >= 0.9;
-    const stable = strong && vectors.filter((vector) => alignment(vector, average) >= 0.8).length >= vectors.length * 0.7;
+    const cues = average && expressionCues(average, emotion);
+    const strong = vectors.length >= 4 && Math.hypot(...cues) >= 0.9;
+    const stable = strong && vectors.filter((vector) =>
+      alignment(expressionCues(vector, emotion), cues) >= 0.8
+    ).length >= vectors.length * 0.7;
     if (!stable) {
       this.exampleResult = { emotion, outcome: "weak" };
     } else if ([...this.examples].some(([name, example]) => name !== emotion && alignment(average, example) > 0.90)) {
@@ -318,12 +342,11 @@ export class PresenterTracker {
     this.previous = face;
     this.lastFrame = now;
     const features = readFeatures(face, readBlendshapes(face.points));
-    const signals = features && expressionSignals(features, this.baseline);
-    const vector = signals && expressionVector(signals);
-    if (this.exampleSample) this.captureExample(vector, now);
-    const next = signals
-      ? personalizedExpression(vector, this.examples) ?? automaticExpression(signals)
-      : NEUTRAL;
+    const signals = expressionSignals(features || { ...this.baseline, ...expressionMeasures(face) }, this.baseline);
+    const vector = expressionVector(signals);
+    if (this.exampleSample) this.captureExample(features && vector, now);
+    const automatic = automaticExpression(signals);
+    const next = automatic === "surprise" ? automatic : personalizedExpression(vector, this.examples) ?? automatic;
     if (next !== this.pendingEmotion) {
       this.pendingEmotion = next;
       this.pendingSince = now;

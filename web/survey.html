@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Опрос о качестве</title>
-<link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+<link rel="stylesheet" href="/static/css/style.css?v=workbench-controls-2">
 <style>
   .survey { max-width: 1040px; margin: 0 auto; padding: 24px 18px 48px; }
   .survey h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
@@ -20,8 +20,8 @@
   .opts button.on, .scale button.on { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); border-color: var(--accent); }
   .q { margin: 16px 0 6px; font-weight: 600; }
   .q small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
-  .scale { display: flex; gap: 8px; }
-  .scale button { width: 44px; padding: 9px 0; text-align: center; }
+  .scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 244px; }
+  .scale button { min-width: 0; padding: 9px 0; text-align: center; }
   .scale-lbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; max-width: 244px; }
   .said { padding: 12px 14px; border-radius: 12px; background: var(--field); border: 1px solid var(--border); margin: 10px 0; line-height: 1.5; }
   .hidden { display: none !important; }
@@ -85,7 +85,7 @@
   <div id="done" class="panel done hidden">
     <h2>Спасибо!</h2>
     <p>Ваши ответы отправлены и сохранены. Спасибо за участие!</p>
-    <a class="btn btn-primary" href="/">Вернуться в демо</a>
+    <a class="btn btn-primary" href="/">На главную</a>
   </div>
 </div>
 

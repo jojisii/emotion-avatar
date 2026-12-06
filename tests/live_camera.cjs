@@ -35,6 +35,7 @@ function face({ x = 0.5, width = 0.18, mood = "neutral", noseHeight = 0.32, yaw 
   point(454, 0.62, 0.30);
   const smile = mood === "smile";
   const eyebrowsUp = mood === "surprise" || mood === "mixedSurprise";
+  const furrow = mood === "geometricAnger";
   const mouthCorner = {
     smile: 0.44, sadness: 0.56, mixedSurprise: 0.56, subtleSadness: 0.52,
   }[mood] ?? 0.51;
@@ -44,10 +45,13 @@ function face({ x = 0.5, width = 0.18, mood = "neutral", noseHeight = 0.32, yaw 
   point(14, 0, ["talking", "mixedSurprise"].includes(mood) ? 0.64 : 0.53);
   point(105, -0.33, eyebrowsUp ? -0.30 : -0.18);
   point(334, 0.33, eyebrowsUp ? -0.30 : -0.18);
+  point(107, furrow ? -0.09 : -0.13, furrow ? -0.14 : -0.18);
+  point(336, furrow ? 0.09 : 0.13, furrow ? -0.14 : -0.18);
   point(145, -0.33, 0.04);
   point(374, 0.33, 0.04);
-  point(159, -0.33, eyebrowsUp ? -0.12 : -0.03);
-  point(386, 0.33, eyebrowsUp ? -0.12 : -0.03);
+  const upperLid = eyebrowsUp ? -0.12 : mood === "blink" ? 0.038 : -0.03;
+  point(159, -0.33, upperLid);
+  point(386, 0.33, upperLid);
   return points;
 }
 
@@ -80,6 +84,10 @@ function blendshapes(points) {
       pair("eyeSquint", 0.21);
       pair("mouthSmile", 0.24);
       break;
+    case "mildAnger":
+      pair("browDown", 0.14);
+      pair("eyeSquint", 0.075);
+      break;
     case "sadness":
       scores.browInnerUp = 0.31;
       pair("browOuterUp", 0.07);
@@ -88,6 +96,11 @@ function blendshapes(points) {
     case "subtleSadness":
       scores.browInnerUp = 0.09;
       pair("mouthFrown", 0.16);
+      break;
+    case "speakingSadness":
+      scores.browInnerUp = 0.14;
+      pair("mouthFrown", 0.22);
+      scores.jawOpen = 0.24;
       break;
     default:
       pair("mouthSmile", 0.04);
@@ -149,6 +162,26 @@ test("raised brows and wide eyes keep an open-mouth surprise from becoming sadne
   assert.equal(tracker.emotion, "surprise");
   for (let time = 990; time <= 1170; time += 90) frame(tracker, [face({ mood: "sadness" })], time);
   assert.equal(tracker.emotion, "sadness");
+});
+
+test("the avatar reacts to a mild scowl and keeps a sad expression during speech", () => {
+  const tracker = new PresenterTracker();
+  armAndCalibrate(tracker);
+  for (let time = 720; time <= 900; time += 90) frame(tracker, [face({ mood: "mildAnger" })], time);
+  assert.equal(tracker.emotion, "anger");
+  for (let time = 990; time <= 1170; time += 90) frame(tracker, [face({ mood: "speakingSadness" })], time);
+  assert.equal(tracker.emotion, "sadness");
+});
+
+test("a geometric brow furrow works without blendshapes while blinking and talking stay neutral", () => {
+  const tracker = new PresenterTracker();
+  armAndCalibrate(tracker);
+  for (let time = 720; time <= 900; time += 90) frame(tracker, [face({ mood: "geometricAnger" })], time, () => []);
+  assert.equal(tracker.emotion, "anger");
+  for (let time = 990; time <= 1260; time += 90) frame(tracker, [face({ mood: "blink" })], time);
+  assert.equal(tracker.emotion, "no_emotion");
+  for (let time = 1350; time <= 1530; time += 90) frame(tracker, [face({ mood: "talking" })], time);
+  assert.equal(tracker.emotion, "no_emotion");
 });
 
 test("a personal example recognizes a subtle expression and rejects weak or duplicate poses", () => {
@@ -427,8 +460,8 @@ test("the camera analyzes the matching presenter crop and releases both detector
   showFace(null, 1800);
   assert.equal(controls["#calibrationChoice"].hidden, false);
   assert.match(controls["#cameraStatus"].textContent, /Настройки мимики сохранены/);
-  assert.equal(controls["#lockPresenter"].disabled, true);
-  controls["#keepCalibration"].click();
+  assert.equal(controls["#lockPresenter"].disabled, false);
+  controls["#lockPresenter"].click();
   assert.equal(controls["#calibrationChoice"].hidden, true);
   showFace(face(), 850);
   assert.match(controls["#cameraStatus"].textContent, /Ведущий зафиксирован/);

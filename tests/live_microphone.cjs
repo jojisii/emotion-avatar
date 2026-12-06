@@ -2,10 +2,26 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const ids = ["#mic", "#status", "#micLevel", "#micGain", "#micDevice", "#present", "#previewMouth", "#liveStage", "#speechState"];
+const ids = ["#mic", "#status", "#micLevel", "#micGain", "#micDevice", "#present", "#previewMouth", "#liveStage", "#speechState", "#leaveFullscreen"];
 const nodes = Object.fromEntries(ids.map(id => [id, {
   addEventListener(_event, handler) { this.handler = handler; },
+  focus() { focused = id; },
 }]));
+let focused;
+const pageEvents = {};
+const document = {
+  querySelector: id => nodes[id],
+  addEventListener: (name, handler) => { pageEvents[name] = handler; },
+  async exitFullscreen() {
+    this.fullscreenElement = null;
+    pageEvents.fullscreenchange();
+  },
+};
+nodes["#leaveFullscreen"].hidden = true;
+nodes["#liveStage"].requestFullscreen = async () => {
+  document.fullscreenElement = nodes["#liveStage"];
+  pageEvents.fullscreenchange();
+};
 nodes["#micGain"].value = 3;
 nodes["#micDevice"].value = "test-microphone";
 let constraints, readTime = 0;
@@ -50,8 +66,9 @@ class MockAudioContext {
 const context = vm.createContext({
   VisemeClassifier: class { update() { return "A"; } },
   setupLiveCamera() {},
+  setupAccount() {},
   attachStreamWindow() {},
-  document: { querySelector: id => nodes[id] },
+  document,
   navigator: { mediaDevices: { async getUserMedia(value) {
     constraints = value;
     if (denied) throw Object.assign(new Error(), { name: "NotAllowedError" });
@@ -82,6 +99,12 @@ const code = fs.readFileSync("web/js/live.js", "utf8").replace(/^import .*\n/gm,
 vm.runInContext(code, context);
 
 (async () => {
+  await nodes["#present"].handler();
+  assert.equal(nodes["#leaveFullscreen"].hidden, false);
+  assert.equal(focused, "#leaveFullscreen");
+  await nodes["#leaveFullscreen"].handler();
+  assert.equal(nodes["#leaveFullscreen"].hidden, true);
+  assert.equal(focused, "#present");
   nodes["#previewMouth"].handler();
   advance(100);
   advance(116);
