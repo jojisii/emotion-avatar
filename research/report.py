@@ -24,8 +24,8 @@ def write_report():
     plt.tight_layout()
     plt.savefig(PLOTS / 'text_length.png')
     plt.close()
-    lines = ['# Результаты исправленного эксперимента', '',
-             'Все строки ниже относятся к одному разбиению. Старые цифры сохранены в data/legacy/results.csv и не участвуют в таблице.', '',
+    lines = ['# Результаты классификации эмоций на CEDR', '',
+             'Таблица содержит результаты на едином разбиении. Результаты предыдущих экспериментов хранятся отдельно в `data/legacy/results.csv`.', '',
              f"Train: {manifest['splits']['train']['size']}; validation: {manifest['splits']['validation']['size']}; test: {manifest['splits']['test']['size']}.",
              f"Отпечаток данных: `{manifest['fingerprint']}`.", '',
              '| Модель | Accuracy | Macro-F1 |', '|---|---:|---:|']
@@ -39,6 +39,13 @@ def write_report():
         counts = [manifest['splits'][split]['classes'][emotion] for split in ['train', 'validation', 'test']]
         lines.append(f'| {emotion} | {counts[0]} | {counts[1]} | {counts[2]} |')
     lines += ['', 'Параметры SVM выбирались кросс-валидацией внутри train. Эпоха BERT, порог и веса ансамбля выбирались только по validation. Test не использовался для выбора весов.', '',
+              '## Реализация эксперимента', '',
+              '| Этап | Компонент проекта |', '|---|---|',
+              '| Загрузка CEDR | `01_data.py` |',
+              '| Очистка, дедупликация и разбиение | `02_preprocess.py`, `research/prepare.py` |',
+              '| Классические модели | `03_baseline.py`, `04_models.py`, `research/classical.py` |',
+              '| Дообучение RuBERT | `05_bert.py`, `05b_bert_v2.py`, `research/bert.py` |',
+              '| Выбор порога и оценка ансамбля | `08_calibrate.py`, `07_ensemble.py`, `research/inference.py` |', '',
               '## Обучение BERT', '', '| Вариант | Лучшая эпоха | Validation macro-F1 |', '|---|---:|---:|']
     for key in MODEL_SPECS:
         meta = json.loads((model_dir(key) / 'experiment.json').read_text())

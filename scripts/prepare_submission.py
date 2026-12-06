@@ -11,8 +11,9 @@ FILES = (
     ".gitignore", "emotion_api.py", "accounts.py", "text_generation.py", "emotion_calibration.json",
     "requirements.txt", "requirements-demo.txt", "requirements-f5.txt", "run.sh",
     "Dockerfile", ".dockerignore", "compose.yaml", "DOCKER.md", "DESKTOP.md", ".github/workflows/windows-desktop.yml",
-    "README.md", "DEFENSE.md", "RESULTS.md", "EMBED.md", "docs/SOURCES.md", "docs/QUICKSTART.md",
+    "README.md", "RESULTS.md", "EMBED.md", "docs/SOURCES.md", "docs/QUICKSTART.md",
     "docs/PUBLISH.md", "data/results.csv", "data/legacy/results.csv",
+    "coursework/coursework.pdf", "coursework/coursework-latex.zip",
     "data/train.csv", "data/test.csv", "data/prepared/manifest.json",
     "data/prepared/train.csv", "data/prepared/validation.csv", "data/prepared/test.csv",
     "data/generation/template/attempts.csv",
@@ -39,8 +40,7 @@ def prepare(destination):
             if path.suffix in {".py", ".cjs", ".c", ".cs", ".ps1"} and path.is_file():
                 copy_file(path, code)
     for path in sorted((ROOT / "scripts").glob("*.py")):
-        if path.name != Path(__file__).name:
-            copy_file(path, code)
+        copy_file(path, code)
     for path in sorted((ROOT / "plots" / "research").glob("*")):
         if path.suffix in {".png", ".txt", ".json", ".csv"} and path.is_file():
             copy_file(path, code)
