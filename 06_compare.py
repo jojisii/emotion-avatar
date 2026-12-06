@@ -10,4 +10,3 @@ if __name__ == '__main__':
         evaluate()
     else:
         run('tune')
-print("hhii")
