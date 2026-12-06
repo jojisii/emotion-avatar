@@ -224,6 +224,8 @@ class Window(QMainWindow):
             "PYTHONNOUSERSITE": "1",
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
+            "PYTHONUTF8": "1",
+            "PYTHONIOENCODING": "utf-8",
             "PYTHONPATH": str(ROOT),
             "AVATAR_DESKTOP": "1",
         }

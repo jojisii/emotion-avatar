@@ -38,14 +38,14 @@ def fingerprint(frames):
 
 def load_splits():
     frames = {s: pd.read_csv(DATA / f'{s}.csv', keep_default_na=False) for s in ['train', 'validation', 'test']}
-    manifest = json.loads((DATA / 'manifest.json').read_text())
+    manifest = json.loads((DATA / 'manifest.json').read_text(encoding='utf-8'))
     if fingerprint(frames) != manifest['fingerprint']:
         raise ValueError('Подготовленные данные изменены. Запустите 02_preprocess.py заново.')
     return frames
 
 
 def dataset_id():
-    return json.loads((DATA / 'manifest.json').read_text())['fingerprint']
+    return json.loads((DATA / 'manifest.json').read_text(encoding='utf-8'))['fingerprint']
 
 
 def save_results(rows, expected_dataset_id=None):
@@ -79,5 +79,5 @@ def check_model(path):
     metadata = path / 'experiment.json'
     if not (path / 'model.safetensors').is_file():
         raise ValueError(f'Нет весов модели в {path}. Распакуйте emotion-models.zip в папку проекта по инструкции README.md.')
-    if not metadata.exists() or json.loads(metadata.read_text())['dataset_id'] != dataset_id():
+    if not metadata.exists() or json.loads(metadata.read_text(encoding='utf-8'))['dataset_id'] != dataset_id():
         raise ValueError(f'{path}: нет обучения на текущем разбиении. Сначала запустите шаг 05.')

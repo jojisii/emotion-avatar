@@ -22,6 +22,10 @@ internal static class Launcher
         launch.EnvironmentVariables["PYTHONNOUSERSITE"] = "1";
         launch.EnvironmentVariables["PYTHONDONTWRITEBYTECODE"] = "1";
         launch.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
+        launch.EnvironmentVariables["PYTHONUTF8"] = "1";
+        launch.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+        launch.StandardOutputEncoding = System.Text.Encoding.UTF8;
+        launch.StandardErrorEncoding = System.Text.Encoding.UTF8;
         launch.EnvironmentVariables.Remove("PYTHONPATH");
         try
         {
