@@ -12,7 +12,7 @@ internal static class Launcher
         string home = Path.Combine(root, "runtime");
         var launch = new ProcessStartInfo
         {
-            FileName = Path.Combine(home, "pythonw.exe"),
+            FileName = Path.Combine(home, "python.exe"),
             Arguments = "\"" + Path.Combine(root, "project", "desktop", "launcher.py") + "\"",
             WorkingDirectory = root,
             UseShellExecute = false,
@@ -21,10 +21,26 @@ internal static class Launcher
         launch.EnvironmentVariables["PYTHONHOME"] = home;
         launch.EnvironmentVariables["PYTHONNOUSERSITE"] = "1";
         launch.EnvironmentVariables["PYTHONDONTWRITEBYTECODE"] = "1";
+        launch.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
         launch.EnvironmentVariables.Remove("PYTHONPATH");
         try
         {
-            Process.Start(launch);
+            string logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmotionAvatar");
+            Directory.CreateDirectory(logs);
+            launch.RedirectStandardOutput = true;
+            launch.RedirectStandardError = true;
+            string logName = "launcher-" + Process.GetCurrentProcess().Id + ".log";
+            using (var log = new StreamWriter(Path.Combine(logs, logName)) { AutoFlush = true })
+            using (var child = new Process { StartInfo = launch })
+            {
+                child.OutputDataReceived += (_, line) => { if (line.Data != null) lock (log) log.WriteLine(line.Data); };
+                child.ErrorDataReceived += (_, line) => { if (line.Data != null) lock (log) log.WriteLine(line.Data); };
+                child.Start();
+                child.BeginOutputReadLine();
+                child.BeginErrorReadLine();
+                child.WaitForExit();
+                Environment.ExitCode = child.ExitCode;
+            }
         }
         catch (Exception error)
         {

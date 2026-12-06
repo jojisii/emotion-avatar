@@ -39,19 +39,25 @@ jobs:
         run: ./desktop/build-windows.ps1 -EmotionModelsZip emotion-models.zip -ApiPython $env:API_PYTHON -F5Python $env:F5_PYTHON
       - name: Start the desktop executable and check its API
         shell: pwsh
+        env:
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
         run: |
-          Start-Process -FilePath (Resolve-Path 'dist/Emotion Avatar Windows x64/Emotion Avatar.exe')
+          $Desktop = Start-Process -PassThru -FilePath (Resolve-Path 'dist/Emotion Avatar Windows x64/Emotion Avatar.exe')
           $Ready = $false
+          $LastResult = 'No response yet.'
           for ($Attempt = 0; $Attempt -lt 90; $Attempt++) {
+            if ($Desktop.HasExited) { throw "Desktop launcher exited with code $($Desktop.ExitCode)." }
             try {
               $Page = Invoke-WebRequest http://127.0.0.1:8765/studio/live -TimeoutSec 3
               $Ready = $Page.Content.Contains('id="leaveFullscreen"')
               if ($Ready) { break }
+              $LastResult = "HTTP $($Page.StatusCode), expected live studio button missing."
             } catch {
-              Start-Sleep -Seconds 2
+              $LastResult = $_.Exception.Message
             }
+            Start-Sleep -Seconds 2
           }
-          if (-not $Ready) { throw 'The bundled desktop service did not serve the live studio.' }
+          if (-not $Ready) { throw "The bundled desktop service did not serve the live studio. $LastResult" }
           $Silero = Invoke-RestMethod http://127.0.0.1:8765/tts -Method Post -ContentType 'application/json; charset=utf-8' -TimeoutSec 120 -Body '{"text":"Привет!","engine":"silero"}'
           if ($Silero.engine -ne 'silero' -or $Silero.duration -le 0) { throw 'Silero synthesis failed.' }
           $F5Ready = $false
@@ -63,6 +69,18 @@ jobs:
           if (-not $F5Ready) { throw 'The bundled F5 service did not start.' }
           $F5 = Invoke-RestMethod http://127.0.0.1:8765/tts -Method Post -ContentType 'application/json; charset=utf-8' -TimeoutSec 300 -Body '{"text":"Привет!","engine":"f5","nfe_step":8}'
           if ($F5.engine -ne 'f5' -or $F5.duration -le 0) { throw 'F5 synthesis failed.' }
+      - name: Print desktop logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          foreach ($Base in @($env:LOCALAPPDATA, $env:APPDATA) | Select-Object -Unique) {
+            $Directory = Join-Path $Base 'EmotionAvatar'
+            if (-not (Test-Path $Directory)) { continue }
+            Get-ChildItem $Directory -Filter '*.log' -File | ForEach-Object {
+              Write-Host "--- $($_.FullName) ---"
+              Get-Content -LiteralPath $_.FullName -Tail 100
+            }
+          }
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
         with:
