@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Живой аватар · Эмоциональный аватар</title>
+  <meta name="color-scheme" content="dark light">
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <link rel="stylesheet" href="/static/css/live-studio.css?v=6">
+</head>
+<body class="workbench-page">
+  <main class="app workbench studio">
+    <header class="mode-header">
+      <nav class="mode-nav" aria-label="Режимы">
+        <a class="btn btn-ghost" href="/">Генерация и озвучка</a>
+        <a class="btn btn-ghost" href="/chat">Диалог с ИИ</a>
+        <a class="btn btn-ghost" href="/studio/live" aria-current="page">Живой аватар</a>
+      </nav>
+    </header>
+    <h1 class="page-heading">Студия живого аватара</h1>
+    <div class="workspace-grid">
+      <div class="workspace-stage" id="liveStage">
+        <div id="avatar" class="workspace-character"></div>
+      </div>
+      <section class="workspace-controls" aria-label="Управление аватаром">
+        <div class="workspace-field">
+          <label for="character">Персонаж</label>
+          <select id="character"></select>
+        </div>
+        <div class="workspace-field">
+          <label for="micDevice">Вход микрофона</label>
+          <select id="micDevice"><option value="">Системный микрофон</option></select>
+        </div>
+        <div class="workspace-actions">
+          <button id="mic" class="btn btn-primary" disabled>Включить микрофон</button>
+          <button id="previewMouth" class="btn btn-ghost" disabled>Проверить движение рта</button>
+        </div>
+        <div class="workspace-field">
+          <label for="micLevel">Уровень микрофона</label>
+          <meter id="micLevel" min="0" max="1" value="0"></meter>
+          <p id="speechState" class="hint" hidden></p>
+        </div>
+        <div class="workspace-field">
+          <label for="micGain">Чувствительность к речи</label>
+          <input id="micGain" type="range" min="1" max="8" value="3" step="0.5">
+        </div>
+        <p id="status" class="workspace-status" role="status">Загружаю управление аватаром…</p>
+        <div class="workspace-group" aria-labelledby="cameraHeading">
+          <h2 id="cameraHeading">Мимика с камеры</h2>
+          <div class="workspace-actions">
+            <button id="camera" class="btn btn-ghost" disabled>Включить камеру для мимики</button>
+            <button id="lockPresenter" class="btn btn-ghost" disabled>Зафиксировать ведущего</button>
+          </div>
+          <p id="cameraStatus" class="hint" role="status">Камера выключена.</p>
+          <div id="calibrationChoice" class="workspace-field" role="group" aria-labelledby="calibrationQuestion" hidden>
+            <p id="calibrationQuestion" class="hint">Оставить сохранённые настройки мимики?</p>
+            <div class="workspace-actions">
+              <button id="keepCalibration" class="btn btn-primary" type="button">Сохранить настройки</button>
+              <button id="resetCalibration" class="btn btn-ghost" type="button">Сбросить настройки</button>
+            </div>
+          </div>
+          <details class="camera-calibration">
+            <summary>Настроить мимику под себя</summary>
+            <div class="workspace-field">
+              <label for="exampleEmotion">Выражение</label>
+              <select id="exampleEmotion" disabled>
+                <option value="surprise">Удивление</option>
+                <option value="sadness">Грусть</option>
+                <option value="anger">Злость</option>
+                <option value="joy">Радость</option>
+              </select>
+              <div class="workspace-actions">
+                <button id="rememberExpression" class="btn btn-ghost" disabled>Запомнить выражение</button>
+              </div>
+              <p id="exampleStatus" class="hint" role="status">Сначала зафиксируйте ведущего.</p>
+            </div>
+          </details>
+          <p class="hint">Кадры обрабатываются в браузере. В окне для стрима виден только персонаж.</p>
+        </div>
+        <div class="workspace-group" aria-labelledby="streamHeading">
+          <h2 id="streamHeading">Показ в OBS</h2>
+          <div class="workspace-actions">
+            <button id="streamWindow" class="btn btn-ghost" disabled>Открыть окно для стрима</button>
+            <button id="present" class="btn btn-ghost" disabled>На весь экран</button>
+          </div>
+          <p id="streamStatus" class="hint" role="status">Захватите окно с персонажем и добавьте микрофон отдельным источником.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/static/js/live.js?v=studio-12"></script>
+</body>
+</html>

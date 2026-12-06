@@ -1,0 +1,14 @@
+{
+  "threshold": 0.4,
+  "class_weights": {
+    "no_emotion": 1.0,
+    "joy": 1.0,
+    "sadness": 1.0,
+    "surprise": 1.0,
+    "fear": 1.0,
+    "anger": 0.7
+  },
+  "dataset_id": "84fb3f9baf14e8b42f3670dca4c887d430e5ca044188b78628f85f698e3eacd8",
+  "validation_macro_f1": 0.7704658483143522,
+  "note": "Порог, веса и выбор конфигурации определены только по validation. Это настройка решения, не калибровка вероятностей."
+}

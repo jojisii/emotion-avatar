@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Система озвучивания текста анимированным персонажем с учётом эмоциональной окраски">
+  <title>Эмоциональный аватар — озвучка текста</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+</head>
+<body class="workbench-page">
+  <div class="app workbench">
+    <header class="mode-header">
+      <nav class="mode-nav" aria-label="Режимы">
+        <a class="btn btn-ghost" href="/" aria-current="page">Генерация и озвучка</a>
+        <a class="btn btn-ghost" href="/chat">Диалог с ИИ</a>
+        <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
+      </nav>
+    </header>
+    <div class="brand workbench-intro">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="8.5"></circle>
+            <path d="M9 10.2v.01M15 10.2v.01"></path>
+            <path d="M8.6 14c1 1.5 2.1 2.2 3.4 2.2s2.4-.7 3.4-2.2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-heading">Эмоциональный аватар</h1>
+          <p>Генерация текста → эмоция → голос → мимика</p>
+        </div>
+    </div>
+
+    <main class="layout">
+      <section class="panel input-panel">
+        <details class="generator">
+          <summary>Сгенерировать текст по теме</summary>
+          <form id="generationForm" class="control-grid">
+            <div class="control-row">
+              <label for="generationTopic">Тема</label>
+              <input id="generationTopic" required minlength="2" maxlength="120" placeholder="Например, первый день в университете">
+            </div>
+            <div class="control-row">
+              <label for="generationGenre">Жанр</label>
+              <select id="generationGenre">
+                <option value="intro">Вступление</option>
+                <option value="announcement">Анонс</option>
+                <option value="story">Мини-история</option>
+                <option value="dialogue">Диалог</option>
+                <option value="monologue">Монолог</option>
+                <option value="review">Отзыв</option>
+                <option value="explainer">Объяснение</option>
+                <option value="letter">Личное письмо</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label for="generationTone">Тон текста</label>
+              <select id="generationTone">
+                <option value="neutral">Спокойный</option>
+                <option value="positive">Воодушевлённый</option>
+                <option value="dramatic">Напряжённый</option>
+                <option value="humorous">Юмористический</option>
+                <option value="tender">Тёплый</option>
+                <option value="nostalgic">Ностальгический</option>
+                <option value="ironic">Ироничный</option>
+                <option value="formal">Официальный</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label for="generationDetails">Детали <small>(необязательно)</small></label>
+              <input id="generationDetails" maxlength="240" placeholder="Например, от лица студентки, упомяни пустую аудиторию">
+            </div>
+            <button class="btn btn-ghost" type="submit">Создать черновик</button>
+            <p id="generationStatus" class="hint" role="status"></p>
+          </form>
+        </details>
+
+        <div class="label">
+          <span>Что сказать?</span>
+          <small><span id="charCount">0</span> / 500</small>
+        </div>
+        <textarea id="textInput" maxlength="500" placeholder="Введите текст, который должен произнести персонаж…">Сегодня мне пришли результаты экзамена, их было двадцать пять баллов. Это просто отличная новость!</textarea>
+
+        <div class="examples" id="examples">
+          <button class="chip" data-emotion="joy" data-text="Это просто невероятная новость! Всё наконец получилось, и это здорово!"><span class="dot"></span>Радость</button>
+          <button class="chip" data-emotion="sadness" data-text="Мне очень грустно. Всё пошло совсем не так, как хотелось. Наверное, нужно время, чтобы это пережить."><span class="dot"></span>Грусть</button>
+          <button class="chip" data-emotion="anger" data-text="Это возмутительно! Сколько можно повторять одно и то же? Эта ситуация уже выводит меня из себя!"><span class="dot"></span>Злость</button>
+          <button class="chip" data-emotion="fear" data-text="Мне страшно. Я не знаю, что будет дальше, и это очень тревожит."><span class="dot"></span>Страх</button>
+          <button class="chip" data-emotion="surprise" data-text="Не может быть! Вот это неожиданность, я просто не верю своим глазам!"><span class="dot"></span>Удивление</button>
+          <button class="chip" data-emotion="no_emotion" data-text="Сегодня мне пришли результаты экзамена, их было двадцать пять баллов."><span class="dot"></span>Нейтрально</button>
+        </div>
+
+        <div class="control-grid">
+          <div class="control-row">
+            <label for="emotionSelect">Эмоция</label>
+            <select id="emotionSelect" title="Примеры задают эмоцию явно. Автоматически — определение эмоции моделью по тексту.">
+              <option value="auto">Автоматически по тексту</option>
+              <option value="no_emotion">Нейтрально</option>
+              <option value="joy">Радость</option>
+              <option value="sadness">Грусть</option>
+              <option value="surprise">Удивление</option>
+              <option value="fear">Страх</option>
+              <option value="anger">Злость</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span>Движок</span>
+            <div class="segmented" id="engineTabs">
+              <button class="active" data-engine="silero">Silero<small>офлайн</small></button>
+              <button data-engine="edge">Edge<small>облако</small></button>
+              <button data-engine="f5">F5-TTS<small>мой голос</small></button>
+            </div>
+          </div>
+          <div class="control-row" id="voiceRow">
+            <span>Голос</span>
+            <select id="voiceSelect">
+              <option value="baya">Бая — женский</option>
+              <option value="aidar">Айдар — мужской</option>
+            </select>
+          </div>
+          <label class="check-row" id="fallbackRow" hidden>
+            <input type="checkbox" id="fallbackChk" checked>
+            <span>Если Edge не ответит — озвучить голосом Silero</span>
+          </label>
+          <div class="control-row" id="qualityRow" hidden>
+            <span>Качество</span>
+            <select id="qualitySelect">
+              <option value="16">Черновик — 16 шагов</option>
+              <option value="24" selected>Стандарт — 24 шага</option>
+              <option value="32">Максимум — 32 шага</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <span>Персонаж</span>
+            <select id="characterSelect"></select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="speakBtn">Озвучить</button>
+          <button class="btn btn-ghost" id="analyzeBtn" title="Переключить на автоматическое определение и проверить текст моделью">Определить по тексту</button>
+        </div>
+        <div class="status" id="status">
+          <span class="spinner" id="spinner" hidden></span>
+          <span id="statusText">Готово к работе</span>
+        </div>
+        <p class="hint" id="engineHint">Silero: русские голоса, работают офлайн. Эмоция меняет темп и высоту.</p>
+      </section>
+
+      <section class="panel stage-panel">
+        <div class="stage-head">
+          <div class="tabs" id="modeTabs">
+            <button class="active" data-mode="2d">2D</button>
+            <button data-mode="3d">3D</button>
+          </div>
+          <div class="emotion-badge" id="emotionBadge">Нейтрально</div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="avatar" id="avatar2d"></div>
+          <canvas id="avatar3d" hidden></canvas>
+          <div class="character-name" id="characterName"><span class="speaking-dot"></span>Мика</div>
+        </div>
+        <div class="audio-bar">
+          <button class="play-btn" id="playBtn" disabled aria-label="Слушать">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>
+          </button>
+          <div class="track" id="track"><div class="track-fill" id="trackFill"></div></div>
+          <div class="time" id="timeLabel">0:00 / 0:00</div>
+          <a class="download" id="downloadLink" href="#" download aria-label="Скачать аудио" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+          </a>
+        </div>
+      </section>
+
+      <aside class="panel result-panel">
+        <h2>Анализ текста</h2>
+        <p id="modelEmotion">Анализ ещё не выполнен</p>
+        <div class="confidence">
+          <b id="confidenceValue">—</b>
+          <span>оценка выбранного моделью класса</span>
+        </div>
+        <div class="probs" id="probs"></div>
+        <p class="hint" id="analysisHint">Введите текст или выберите пример. Здесь появятся оценки модели, даже если эмоция озвучки задана вручную.</p>
+        <p class="hint">Параметры аудио ниже заполняются после нажатия «Озвучить».</p>
+
+        <div class="meta">
+          <div><span>Движок</span><b id="metaEngine">—</b></div>
+          <div><span>Голос</span><b id="metaVoice">—</b></div>
+          <div><span>Длительность</span><b id="metaDuration">—</b></div>
+          <div><span>Генерация</span><b id="metaLatency">—</b></div>
+        </div>
+        <p class="model-note">Ансамбль rubert-base + rubert-tiny2 · датасет CEDR</p>
+
+        <div class="embed-box">
+          <h3>Встроить на сайт</h3>
+          <code id="embedCode"></code>
+          <div class="embed-actions">
+            <button class="btn btn-ghost" id="copyScript">Копировать скрипт</button>
+            <button class="btn btn-ghost" id="copyIframe">iframe</button>
+          </div>
+          <p class="embed-note">Одна строка перед <code>&lt;/body&gt;</code> — и на сайте появится кнопка с панелью. iframe-вариант вставляется без скрипта.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/js/app.js?v=liner-1"></script>
+  <script type="module" src="/static/js/generate.js?v=drafts-2"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "protocol": "unified-v1",
+  "seed": 42,
+  "validation_fraction": 0.1,
+  "classes": [
+    "no_emotion",
+    "joy",
+    "sadness",
+    "surprise",
+    "fear",
+    "anger"
+  ],
+  "fingerprint": "84fb3f9baf14e8b42f3670dca4c887d430e5ca044188b78628f85f698e3eacd8",
+  "source_sizes": {
+    "train": 7421,
+    "test": 1862
+  },
+  "test_overlap_removed_after_deduplication": 10,
+  "ambiguous_after_cleaning_removed": 5,
+  "splits": {
+    "train": {
+      "size": 6648,
+      "classes": {
+        "no_emotion": 2715,
+        "joy": 1357,
+        "sadness": 1228,
+        "surprise": 508,
+        "fear": 494,
+        "anger": 346
+      }
+    },
+    "validation": {
+      "size": 739,
+      "classes": {
+        "no_emotion": 302,
+        "joy": 151,
+        "sadness": 136,
+        "surprise": 57,
+        "fear": 55,
+        "anger": 38
+      }
+    },
+    "test": {
+      "size": 1843,
+      "classes": {
+        "no_emotion": 725,
+        "sadness": 361,
+        "joy": 340,
+        "surprise": 165,
+        "fear": 131,
+        "anger": 121
+      }
+    }
+  },
+  "policy": "Официальный test; неоднозначные после очистки группы исключаются внутри каждой части отдельно; дедупликация по clean_text, удаление пересечений с train; validation только из train. Все модели обучаются на train и оцениваются на одинаковом test.",
+  "source_sha256": {
+    "train": "cba618605f58327bc9166cd94e308b77bbb84199e6d96e65015839cd7d9274b9",
+    "test": "6299349d8c6f92d0e57bafaf75ba930f22e962dce01df1ef6a67403cc09414fe"
+  }
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Диалог с ИИ · Эмоциональный аватар</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <link rel="stylesheet" href="/static/css/workspace.css?v=7">
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+</head>
+<body class="workbench-page">
+  <main class="app workbench avatar-workspace">
+    <header class="mode-header">
+      <nav class="mode-nav" aria-label="Режимы">
+        <a class="btn btn-ghost" href="/">Генерация и озвучка</a>
+        <a class="btn btn-ghost" href="/chat" aria-current="page">Диалог с ИИ</a>
+        <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
+      </nav>
+    </header>
+    <h1 class="page-heading">Диалог с ИИ</h1>
+    <div class="workspace-grid">
+      <aside class="workspace-sidebar" aria-label="Персонаж и настройки">
+        <div class="workspace-stage">
+          <div id="avatar" class="workspace-character"></div>
+        </div>
+        <details class="workspace-settings">
+          <summary>Голос и настройки</summary>
+          <div class="workspace-settings-fields">
+            <div class="workspace-field">
+              <label for="chatModelSelect">Модель</label>
+              <select id="chatModelSelect" disabled></select>
+            </div>
+            <div class="workspace-field">
+              <label for="character">Персонаж</label>
+              <select id="character"></select>
+            </div>
+            <div class="workspace-field">
+              <label for="chatEmotion">Мимика ответа</label>
+              <select id="chatEmotion">
+                <option value="no_emotion">Спокойная</option>
+                <option value="auto">По тексту ответа</option>
+              </select>
+            </div>
+            <div class="workspace-field">
+              <label for="chatVoice">Голос персонажа</label>
+              <select id="chatVoice" disabled></select>
+              <button type="button" id="voicePreview" class="btn btn-ghost" disabled>Послушать голос</button>
+            </div>
+            <label id="chatFallbackRow" class="chat-autoplay" hidden>
+              <input type="checkbox" id="chatFallback" checked> При задержке Edge озвучить голосом Silero
+            </label>
+            <label class="chat-autoplay"><input type="checkbox" id="chatAutoplay" checked> Озвучивать ответы автоматически</label>
+          </div>
+        </details>
+      </aside>
+      <section class="workspace-controls" aria-label="Переписка">
+        <p id="chatModel" class="hint" role="status">Загружаю настройки моделей…</p>
+        <ul id="messages" class="dialog-messages" aria-label="Переписка" aria-live="polite" tabindex="0"></ul>
+        <div class="chat-composer">
+          <form id="chatForm" class="workspace-field">
+            <label for="message">Сообщение персонажу</label>
+            <textarea id="message" required maxlength="6000" rows="2" aria-describedby="chatKeys" placeholder="Напишите сообщение"></textarea>
+            <small id="chatKeys" class="hint">Enter — отправить, Shift+Enter — новая строка</small>
+            <div class="workspace-actions">
+              <button type="submit" class="btn btn-primary" disabled>Отправить</button>
+              <button type="button" id="replay" class="btn btn-ghost" disabled>Озвучить последний ответ</button>
+              <button type="button" id="clearChat" class="btn btn-ghost" disabled>Начать новый диалог</button>
+            </div>
+          </form>
+          <div class="chat-feedback">
+            <p id="status" class="workspace-status hint" role="status"></p>
+            <button type="button" id="continueChat" class="btn btn-ghost" hidden>Продолжить ответ</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/static/js/chat.js?v=local-chat-8"></script>
+</body>
+</html>

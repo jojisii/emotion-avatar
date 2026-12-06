@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru" data-default-engines="edge,silero,f5">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Опрос о качестве</title>
+<link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+<style>
+  .survey { max-width: 1040px; margin: 0 auto; padding: 24px 18px 48px; }
+  .survey h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  .survey .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.55; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .progress { height: 6px; border-radius: 6px; background: rgba(148,163,184,.18); overflow: hidden; margin-bottom: 14px; }
+  .progress > div { height: 100%; width: 0; background: var(--action); transition: width .3s; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .opts button, .scale button { border: 1px solid var(--border); background: var(--field); color: var(--text);
+    padding: 9px 14px; border-radius: 11px; font: inherit; font-weight: 600; cursor: pointer; }
+  .opts button:hover, .scale button:hover { border-color: var(--accent); }
+  .opts button.on, .scale button.on { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); border-color: var(--accent); }
+  .q { margin: 16px 0 6px; font-weight: 600; }
+  .q small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .scale { display: flex; gap: 8px; }
+  .scale button { width: 44px; padding: 9px 0; text-align: center; }
+  .scale-lbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; max-width: 244px; }
+  .said { padding: 12px 14px; border-radius: 12px; background: var(--field); border: 1px solid var(--border); margin: 10px 0; line-height: 1.5; }
+  .hidden { display: none !important; }
+  .stage { margin-bottom: 12px; }
+  .err { color: #ff8a8a; margin-top: 8px; }
+  .done h2 { margin-top: 0; }
+</style>
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+</head>
+<body class="workbench-page">
+<div class="app workbench survey">
+    <header class="mode-header">
+      <nav class="mode-nav" aria-label="Режимы">
+        <a class="btn btn-ghost" href="/">Генерация и озвучка</a>
+        <a class="btn btn-ghost" href="/chat">Диалог с ИИ</a>
+        <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
+      </nav>
+    </header>
+  <h1 class="page-heading">Оцените, как говорит и выглядит аватар</h1>
+  <p class="lead">Опрос анонимный, около 5 минут. Вам покажут около 12 коротких фраз, произнесённых разными голосами. Сначала нужно угадать эмоцию <b>по голосу и лицу</b> (текст скрыт), затем оценить качество по шкале от 1 до 5. Включите звук.</p>
+
+  <div class="progress"><div id="bar"></div></div>
+
+  <div id="intro" class="panel">
+    <p>Здесь оценивается совместная выразительность голоса и лица, а не распознавание эмоции только по голосу. Эмоция задаётся заранее, поэтому этот опрос не измеряет точность классификатора. Прогресс сохраняется в этом браузере. Нажимая «Начать», вы соглашаетесь, что ваши оценки (без персональных данных) будут использованы в учебной работе.</p>
+    <button class="btn btn-primary" id="startBtn">Начать</button>
+  </div>
+
+  <div id="trial" class="grid hidden">
+    <section class="panel">
+      <div class="stage" id="stage"><div class="avatar" id="avatar2d"></div></div>
+      <button class="btn btn-primary" id="playBtn" disabled>▶ Слушать</button>
+      <div class="status" id="status" style="margin-top:8px"><span id="statusText">Готовлю фразу…</span></div>
+    </section>
+
+    <section class="panel">
+      <div id="recovery" class="hidden"><p>Не удалось подготовить фразу. Ответы на предыдущие фразы сохранены.</p><button class="btn" id="retryBtn">Повторить</button> <button class="btn" id="skipBtn">Пропустить</button></div>
+      <div id="phase1">
+        <div class="q">1. Какую эмоцию выражает персонаж?<small>Текст пока скрыт — ориентируйтесь на голос и лицо.</small></div>
+        <div class="opts" id="emoOpts"></div>
+        <button class="btn btn-primary" id="toPhase2" disabled style="margin-top:14px">Дальше</button>
+      </div>
+
+      <div id="phase2" class="hidden">
+        <div class="said" id="saidText"></div>
+        <div class="q">2. Насколько естественно звучит голос?</div>
+        <div class="scale" data-key="mos_voice"></div>
+        <div class="scale-lbl"><span>робот</span><span>как человек</span></div>
+        <div class="q">3. Насколько интонация подходит к тексту?</div>
+        <div class="scale" data-key="mos_match"></div>
+        <div class="scale-lbl"><span>совсем не подходит</span><span>идеально</span></div>
+        <div class="q">4. Насколько убедительна анимация (рот, мимика)?</div>
+        <div class="scale" data-key="mos_avatar"></div>
+        <div class="scale-lbl"><span>неестественно</span><span>как живой</span></div>
+        <button class="btn btn-primary" id="submitBtn" disabled style="margin-top:16px">Отправить и дальше</button>
+        <div class="err" id="err"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="done" class="panel done hidden">
+    <h2>Спасибо!</h2>
+    <p>Ваши ответы отправлены и сохранены. Спасибо за участие!</p>
+    <a class="btn btn-primary" href="/">Вернуться в демо</a>
+  </div>
+</div>
+
+<script type="module">
+import { Avatar2D, CHARACTERS_2D } from "/static/js/avatar2d.js?v=liner-1";
+import { SpeechPlayer } from "/static/js/player.js";
+
+const EMOTIONS = { no_emotion: "Нейтрально", joy: "Радость", sadness: "Грусть", surprise: "Удивление", fear: "Страх", anger: "Злость" };
+// по три фразы на эмоцию, чтобы не слышать одно и то же
+const PHRASES = {
+  no_emotion: ["Завтра в десять часов состоится собрание в большом зале.", "Автобус отправляется со второй платформы каждые двадцать минут.", "Документы нужно сдать до конца следующей недели."],
+  joy: ["Ура! Я наконец-то сдал экзамен, это просто замечательно!", "Какая чудесная новость, я так рад за вас!", "Получилось! Мы выиграли, это лучший день в моей жизни!"],
+  sadness: ["Мне очень грустно, всё закончилось совсем не так, как хотелось.", "Я так скучаю по дому, и на душе тяжело.", "Нам пришлось попрощаться, и теперь вокруг так пусто."],
+  surprise: ["Не может быть! Вот это неожиданность, я просто не верю своим глазам!", "Ничего себе, вы здесь? Вот уж не ожидал вас увидеть!", "Что? Это правда? Я совершенно потрясён!"],
+  fear: ["Мне страшно, кто-то ходит за дверью, и я не знаю, что делать.", "Кажется, за мной кто-то следит, пожалуйста, не оставляйте меня одного.", "В темноте что-то шевельнулось, мне очень не по себе."],
+  anger: ["Это возмутительно! Сколько можно повторять одно и то же?", "Я больше не намерен это терпеть, вы меня просто выводите из себя!", "Как вы посмели так со мной поступить, это неслыханно!"],
+};
+const TARGET = 12;   // желаемое число проб; при одном движке получится 6 (по числу эмоций)
+const params = new URLSearchParams(location.search);
+const pid = (() => { try { let v = localStorage.getItem("surveyPid"); if (!v) { v = crypto.randomUUID(); localStorage.setItem("surveyPid", v); } return v; } catch { return "anon-" + Math.random().toString(36).slice(2, 10); } })();
+
+const $ = (s) => document.querySelector(s);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+
+// Движки в опросе можно указать в параметре engines.
+function makeTrials() {
+  const per = Math.ceil(TARGET / requestedEngines.length);
+  const trials = [];
+  for (const engine of requestedEngines) {
+    const emotions = shuffle(Object.keys(EMOTIONS));
+    if (per > emotions.length) emotions.push(...shuffle(Object.keys(EMOTIONS)));
+    for (const emotion of emotions.slice(0, per)) {
+      const voice = engine === "edge" ? pick(["female", "male", "emma", "andrew"]) : engine === "silero" ? pick(["baya", "kseniya", "xenia", "aidar", "eugene"]) : "f5_russian";
+      trials.push({ engine, emotion, voice, text: pick(PHRASES[emotion]), character: pick(Object.keys(CHARACTERS_2D)) });
+    }
+  }
+  return shuffle(trials);
+}
+
+const PROGRESS_KEY = "emotion-avatar-survey-v2";
+let restored = null;
+try { restored = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null"); } catch {}
+const defaultEngines = document.documentElement?.dataset.defaultEngines || "edge,silero,f5";
+const requestedEngines = [...new Set((params.get("engines") || defaultEngines).split(",")
+  .filter(e => ["edge", "silero", "f5"].includes(e)))];
+if (!requestedEngines.length) requestedEngines.push("silero");
+const signature = requestedEngines.join(",");
+if (!restored || restored.signature !== signature || !Array.isArray(restored.trials) || restored.index >= restored.trials.length) restored = null;
+const trials = restored ? restored.trials : makeTrials();
+const sessionId = restored?.sessionId || (crypto.randomUUID ? crypto.randomUUID() : "run-" + Date.now());
+const TOTAL = trials.length;
+let index = restored ? restored.index : 0, ready = null, current = null, answer = {};
+const avatar = new Avatar2D($("#avatar2d"), trials[0].character);
+const player = new SpeechPlayer({
+  onAmplitude: (v) => avatar.setMouthOpen(v),
+  onViseme: (s) => avatar.setViseme(s),
+  onState: (p) => { $("#playBtn").textContent = p ? "⏸ Пауза" : "▶ Слушать"; },
+});
+
+async function synth(trial) {
+  // эмоцию задаём явно: нас интересует, как передана заданная эмоция, а не работа классификатора
+  const r = await fetch("/tts", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: trial.text, emotion: trial.emotion, engine: trial.engine, voice: trial.voice, nfe_step: 24 }) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.detail || "Ошибка синтеза");
+  return { ...trial, audio: data.audio_url, duration: data.duration, actualEngine: data.engine, actualVoice: data.voice, fallback: data.fallback || "" };
+}
+const prefetch = (i) => (i < trials.length ? synth(trials[i]).catch((e) => ({ error: e.message, trial: trials[i] })) : null);
+
+function saveProgress() {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ signature, trials, index, sessionId })); } catch {}
+}
+function advance() {
+  player.stop(); index += 1; saveProgress();
+  if (index >= TOTAL) {
+    setProgress(); $("#trial").classList.add("hidden"); $("#done").classList.remove("hidden");
+    try { localStorage.removeItem(PROGRESS_KEY); } catch {}
+    return;
+  }
+  if (!ready) ready = prefetch(index);
+  showTrial();
+}
+$("#retryBtn").onclick = () => { ready = prefetch(index); showTrial(); };
+$("#skipBtn").onclick = () => { ready = null; advance(); };
+function setProgress() { $("#bar").style.width = (index / TOTAL * 100) + "%"; }
+
+async function showTrial() {
+  setProgress();
+  saveProgress();
+  player.stop();
+  $("#recovery").classList.add("hidden");
+  $("#statusText").parentElement.classList.remove("error");
+  $("#phase1").classList.remove("hidden"); $("#phase2").classList.add("hidden");
+  $("#toPhase2").disabled = true; $("#submitBtn").disabled = true; $("#err").textContent = "";
+  $("#playBtn").disabled = true; $("#statusText").textContent = "Готовлю фразу…";
+  answer = {};
+  document.querySelectorAll(".opts button, .scale button").forEach((b) => b.classList.remove("on"));
+  avatar.setCharacter(trials[index].character);
+  avatar.setEmotion("no_emotion");   // пока идёт синтез, лицо нейтральное
+  const item = await ready;
+  if (item.error) { $("#statusText").textContent = "Не удалось подготовить фразу: " + item.error; $("#statusText").parentElement.classList.add("error"); $("#phase1").classList.add("hidden"); $("#recovery").classList.remove("hidden"); return; }
+  current = item;
+  ready = prefetch(index + 1);      // пока человек отвечает, готовим следующую
+  avatar.setEmotion(item.emotion);
+  $("#playBtn").disabled = false; $("#statusText").textContent = "Нажмите «Слушать»";
+  try { await player.play(location.origin + item.audio, item.duration); } catch { /* автозапуск мог быть заблокирован */ }
+}
+
+$("#playBtn").onclick = async () => { if (player.isPlaying) await player.toggle(); else if (player.hasAudio) await player.toggle(); else await player.play(location.origin + current.audio, current.duration); };
+
+$("#emoOpts").innerHTML = Object.entries(EMOTIONS).map(([k, v]) => `<button data-e="${k}">${v}</button>`).join("");
+$("#emoOpts").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; answer.perceived = b.dataset.e;
+  document.querySelectorAll("#emoOpts button").forEach((x) => x.classList.toggle("on", x === b)); $("#toPhase2").disabled = false; };
+document.querySelectorAll(".scale").forEach((el) => { el.innerHTML = [1, 2, 3, 4, 5].map((n) => `<button data-n="${n}">${n}</button>`).join(""); });
+document.querySelectorAll(".scale").forEach((el) => el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; answer[el.dataset.key] = +b.dataset.n;
+  el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#submitBtn").disabled = !(answer.mos_voice && answer.mos_match && answer.mos_avatar); });
+
+$("#toPhase2").onclick = () => { $("#saidText").textContent = "«" + current.text + "»"; $("#phase1").classList.add("hidden"); $("#phase2").classList.remove("hidden"); };
+
+$("#submitBtn").onclick = async () => {
+  $("#submitBtn").disabled = true;
+  const body = { participant: pid, session_id: sessionId, trial: index, text: current.text, emotion_true: current.emotion, perceived: answer.perceived,
+    engine: current.actualEngine, voice: current.actualVoice, character: current.character, fallback: current.fallback,
+    mos_voice: answer.mos_voice, mos_match: answer.mos_match, mos_avatar: answer.mos_avatar };
+  try {
+    const r = await fetch("/survey/response", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+  } catch (e) { $("#err").textContent = "Не удалось сохранить ответ: " + e.message; $("#submitBtn").disabled = false; return; }
+  advance();
+};
+
+$("#startBtn").onclick = () => {
+  $("#intro").classList.add("hidden"); $("#trial").classList.remove("hidden");
+  ready = prefetch(index); showTrial();
+};
+window.__survey = { trials, avatar };
+</script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru" data-f5-samples="true">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сравнение голосов — Эмоциональный аватар</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <style>
+    .compare-app { max-width: 1240px; }
+    .compare-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .compare-head h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+    .compare-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 720px; }
+    .compare-head .btn { flex: none; }
+
+    .emotion-rows { display: grid; gap: 12px; }
+    .emotion-row {
+      display: grid;
+      grid-template-columns: 188px repeat(var(--voice-count, 4), minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+    .emotion-label {
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--row-emotion) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--row-emotion) 30%, transparent);
+    }
+    .emotion-label b { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+    .emotion-label b::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--row-emotion); box-shadow: 0 0 10px var(--row-emotion); }
+    .emotion-label p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+    .sample {
+      min-width: 0;
+      padding: 10px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--field);
+    }
+    .sample-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .sample-head b { font-size: 12px; color: var(--text); }
+    .sample-head span { font-size: 10px; color: var(--muted); }
+    .sample audio { width: 100%; height: 34px; display: block; }
+    .rating { display: flex; gap: 4px; margin-top: 8px; }
+    .rating button {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 4px 0;
+      font-family: var(--font);
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .rating button:hover { color: var(--text); border-color: var(--border-strong); }
+    .rating button.active {
+      color: var(--action-text);
+      background: var(--action);
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .rating-hint { display: flex; justify-content: space-between; margin-top: 3px; color: var(--muted); font-size: 9px; }
+
+    .compare-actions { margin-top: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .compare-actions textarea { min-height: 46px; flex: 1 1 320px; font-size: 13px; padding: 10px 12px; border-radius: 12px; }
+    .compare-actions .btn { flex: none; }
+    .compare-output { margin-top: 10px; width: 100%; }
+    .compare-output textarea { min-height: 110px; font-family: var(--mono); font-size: 11px; color: var(--text); }
+    .compare-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+    @media (max-width: 1000px) {
+      .emotion-row { grid-template-columns: 1fr 1fr; }
+      .emotion-label { grid-column: 1 / -1; }
+    }
+    @media (max-width: 620px) {
+      .emotion-row { grid-template-columns: 1fr; }
+      .compare-head { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+</head>
+<body class="workbench-page">
+  <div class="app workbench compare-app">
+    <header class="mode-header">
+      <nav class="mode-nav" aria-label="Режимы">
+        <a class="btn btn-ghost" href="/">Генерация и озвучка</a>
+        <a class="btn btn-ghost" href="/chat">Диалог с ИИ</a>
+        <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
+      </nav>
+    </header>
+    <header class="topbar workbench-intro">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="8.5"></circle><path d="M9 10.2v.01M15 10.2v.01"></path><path d="M8.6 14c1 1.5 2.1 2.2 3.4 2.2s2.4-.7 3.4-2.2"></path>
+          </svg>
+        </div>
+        <div><h1>Сравнение голосов</h1><p>Сравнение записей на одинаковых фразах</p></div>
+      </div>
+      
+    </header>
+
+    <section class="panel" style="margin-bottom:16px">
+      <div class="compare-head">
+        <div>
+          <h2>Оцените естественность речи</h2>
+          <p>Прослушайте каждую фразу и поставьте оценку от 1 до 5, где 1 — робот, 5 — живая речь. Оценки автоматически сохраняются на сервере; состояние сохранения показано ниже. Копия остаётся в браузере на случай потери связи. Ваши изменения оценок обновляют результат, а не добавляют повторные ответы. Для отдельного файла нажмите «Скачать оценки JSON».</p>
+        </div>
+        <a class="btn btn-ghost" href="/">← В демо</a>
+      </div>
+      <p class="compare-note">Здесь собраны записи Edge и Silero. Примеры F5 показываются, если доступны локальные записи. Громкость записей выровнена одним алгоритмом. Это открытая оценка естественности.</p>
+    </section>
+
+    <div class="emotion-rows" id="rows"></div>
+
+    <section class="panel compare-actions">
+      <textarea id="comment" maxlength="2000" placeholder="Общий комментарий к голосам (необязательно): что понравилось, что звучит неестественно…"></textarea>
+      <button class="btn btn-primary" id="exportBtn" style="flex:0 0 auto">Скачать оценки JSON</button>
+      <button class="btn btn-ghost" id="saveServerBtn">Сохранить на сервере</button>
+      <button class="btn btn-ghost" id="resetBtn">Сбросить</button>
+      <p id="saveStatus" role="status" aria-live="polite">Пока нет оценок</p>
+      <div class="compare-output">
+        <textarea id="output" readonly placeholder="Здесь появится JSON с оценками"></textarea>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const EMOTIONS = [
+      { id: "joy", label: "Радость", color: "#ffb347", text: "Я так рад, это просто отличная новость! Всё наконец получилось." },
+      { id: "sadness", label: "Грусть", color: "#5aa9ff", text: "Мне очень грустно. Всё пошло совсем не так, как хотелось." },
+      { id: "anger", label: "Злость", color: "#ff5d6c", text: "Это возмутительно! Сколько можно повторять одно и то же?" },
+      { id: "fear", label: "Страх", color: "#64d6c4", text: "Мне страшно. Я не знаю, что будет дальше, и это очень тревожит." },
+      { id: "surprise", label: "Удивление", color: "#b78cff", text: "Не может быть! Вот это неожиданность, я просто не верю своим глазам!" },
+      { id: "no_emotion", label: "Нейтрально", color: "#8b95a8", text: "Сегодня мне пришли результаты экзамена, их было двадцать пять баллов." },
+    ];
+
+    const ENGINES = [
+      { id: "f5", label: "F5-TTS", note: "твой голос", src: (e) => `/static/audio/comparison/f5_${e}.wav?v=1` },
+      { id: "edge_f", label: "Edge Svetlana", note: "женский", src: (e) => `/static/audio/comparison/edge_f_${e}.wav?v=1` },
+      { id: "edge_m", label: "Edge Dmitry", note: "мужской", src: (e) => `/static/audio/comparison/edge_m_${e}.wav?v=1` },
+    ];
+
+    ENGINES.push({ id: "silero", label: "Silero Бая", note: "офлайн", src: (e) => `/static/audio/comparison/silero_${e}.wav?v=1` });
+    if (document.documentElement?.dataset.f5Samples === "false") ENGINES.shift();
+
+    const STORAGE = "emotion-avatar-mos-v2";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE) || "{}"); } catch {}
+    if (!saved || typeof saved !== "object") saved = {};
+    const ratings = Object.fromEntries(Object.entries(saved.ratings && typeof saved.ratings === "object" ? saved.ratings : {}).filter(([key, value]) => {
+      const [voice, emotion, extra] = key.split(":");
+      return !extra && ENGINES.some(e => e.id === voice) && EMOTIONS.some(e => e.id === emotion) && Number.isInteger(value) && value >= 1 && value <= 5;
+    }));
+    const makeId = () => globalThis.crypto?.randomUUID?.() || "compare-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    let participant;
+    try { participant = localStorage.getItem("surveyPid"); } catch {}
+    participant = saved.participant || participant || makeId();
+    const sessionId = saved.session_id || makeId();
+    let revision = Number.isSafeInteger(saved.revision) ? saved.revision : 0;
+    let acknowledged = -1, sending = false, saveTimer;
+    const status = document.getElementById("saveStatus");
+    const comment = document.getElementById("comment");
+    const output = document.getElementById("output");
+    comment.value = typeof saved.comment === "string" ? saved.comment.slice(0, 2000) : "";
+
+    function snapshot() {
+      return { participant, session_id: sessionId, revision, ratings: { ...ratings }, comment: comment.value };
+    }
+    function persist() {
+      try { localStorage.setItem(STORAGE, JSON.stringify({ ...snapshot(), updatedAt: new Date().toISOString() })); }
+      catch { status.textContent = "Копия в браузере недоступна. Дождитесь сохранения на сервере."; }
+    }
+    async function sync() {
+      if (sending || acknowledged === revision) return;
+      sending = true;
+      const payload = snapshot();
+      status.textContent = "Сохраняю на сервере…";
+      let succeeded = false;
+      try {
+        const response = await fetch("/compare/response", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+        if (!response.ok) {
+          if (response.status === 409) { revision += 1; persist(); }
+          throw new Error("Ошибка сохранения " + response.status);
+        }
+        acknowledged = payload.revision;
+        succeeded = true;
+        status.textContent = acknowledged === revision ? "Оценки сохранены на сервере" : "Есть новые изменения — сохраняю…";
+      } catch {
+        status.textContent = "Сервер не подтвердил сохранение. Нажмите «Сохранить на сервере» после восстановления связи. Можно скачать JSON.";
+      } finally {
+        sending = false;
+        if (succeeded && acknowledged !== revision) sync();
+      }
+    }
+    function save() {
+      revision += 1;
+      persist();
+      status.textContent = "Есть изменения — ожидается сохранение";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(sync, 400);
+    }
+
+    function renderRatings() {
+      for (const group of document.querySelectorAll(".rating")) {
+        const key = `${group.dataset.engine}:${group.dataset.emotion}`;
+        const value = ratings[key];
+        for (const button of group.querySelectorAll("button")) {
+          button.classList.toggle("active", Number(button.dataset.value) === value);
+        }
+      }
+    }
+
+    function build() {
+      const container = document.getElementById("rows");
+      container.style?.setProperty("--voice-count", ENGINES.length);
+      container.innerHTML = EMOTIONS.map((emotion) => `
+        <article class="emotion-row" style="--row-emotion:${emotion.color}">
+          <div class="emotion-label">
+            <b>${emotion.label}</b>
+            <p>«${emotion.text}»</p>
+          </div>
+          ${ENGINES.map((engine) => `
+            <div class="sample">
+              <div class="sample-head"><b>${engine.label}</b><span>${engine.note}</span></div>
+              <audio controls preload="none" src="${engine.src(emotion.id)}"></audio>
+              <div class="rating" data-engine="${engine.id}" data-emotion="${emotion.id}">
+                ${[1, 2, 3, 4, 5].map((value) => `<button data-value="${value}" title="Оценка ${value}">${value}</button>`).join("")}
+              </div>
+              <div class="rating-hint"><span>робот</span><span>живая речь</span></div>
+            </div>`).join("")}
+        </article>`).join("");
+
+      for (const group of document.querySelectorAll(".rating")) {
+        group.addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-value]");
+          if (!button) return;
+          const key = `${group.dataset.engine}:${group.dataset.emotion}`;
+          const value = Number(button.dataset.value);
+          if (ratings[key] === value) {
+            delete ratings[key];
+          } else {
+            ratings[key] = value;
+          }
+          save();
+          renderRatings();
+          updateStatus();
+        });
+      }
+      renderRatings();
+      updateStatus();
+    }
+
+    function updateStatus() {
+      const total = Object.keys(ratings).length;
+      document.getElementById("exportBtn").textContent = total ? `Скачать оценки (${total}/${EMOTIONS.length * ENGINES.length})` : "Скачать оценки JSON";
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        scale: "1–5, естественность речи",
+        ratings,
+        comment: comment.value,
+      };
+      const text = JSON.stringify(payload, null, 2);
+      output.value = text;
+      const blob = new Blob([text], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "emotion-avatar-mos.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      save();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Сбросить все оценки и комментарий?")) return;
+      for (const key of Object.keys(ratings)) delete ratings[key];
+      comment.value = "";
+      output.value = "";
+      save();
+      renderRatings();
+      updateStatus();
+    });
+
+    comment.addEventListener("input", save);
+    document.getElementById("saveServerBtn").addEventListener("click", () => {
+      clearTimeout(saveTimer);
+      sync();
+    });
+    window.addEventListener("online", sync);
+    persist();
+    build();
+    if (Object.keys(ratings).length || comment.value || revision > 0) sync();
+  </script>
+</body>
+</html>

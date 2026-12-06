@@ -1,0 +1,12 @@
+              precision    recall  f1-score   support
+
+  no_emotion     0.7352    0.7890    0.7611       725
+         joy     0.5562    0.5529    0.5546       340
+     sadness     0.6374    0.6427    0.6400       361
+    surprise     0.5389    0.5455    0.5422       165
+        fear     0.7049    0.6565    0.6798       131
+       anger     0.4324    0.2645    0.3282       121
+
+    accuracy                         0.6511      1843
+   macro avg     0.6008    0.5752    0.5843      1843
+weighted avg     0.6434    0.6511    0.6455      1843

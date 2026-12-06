@@ -1,0 +1,56 @@
+# Окружения и кэш Python и Jupyter
+venv*/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+/Untitled.ipynb
+
+# Файлы редакторов и операционных систем
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+!.env.sample
+.envrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Веса моделей и собранная копия для сдачи
+/models/
+/artifacts/
+/emotion_model*/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.gguf
+pytorch_model*.bin
+/submission/
+/emotion-models.zip
+
+# Кэш, сгенерированный звук и журналы
+/cache/
+/audio/
+/audio_edge/
+/audio_f5/
+*.log
+
+# Личный голос, ответы участников и рабочие скриншоты
+/refs/
+/web/audio/f5/
+/web/audio/comparison/f5_*
+/data/survey.jsonl
+/data/voice_comparison.jsonl
+/поломки/

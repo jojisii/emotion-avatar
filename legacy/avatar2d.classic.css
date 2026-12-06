@@ -1,0 +1,45 @@
+/* ---------- 2D avatar extras ---------- */
+
+.tear {
+  opacity: 0;
+  transform-origin: center;
+}
+
+.emotion-sadness .tear {
+  animation: tear-fall 2.4s ease-in infinite;
+}
+
+@keyframes tear-fall {
+  0% { opacity: 0; transform: translateY(0) scaleY(0.6); }
+  12% { opacity: 1; transform: translateY(0) scaleY(1); }
+  70% { opacity: 0.9; transform: translateY(26px) scaleY(1.15); }
+  100% { opacity: 0; transform: translateY(34px) scaleY(0.7); }
+}
+
+.sweat {
+  opacity: 0;
+}
+
+.emotion-fear .sweat {
+  animation: sweat-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes sweat-pulse {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 0.9; transform: translateY(4px); }
+}
+
+.anger-mark {
+  opacity: 0;
+  transform-origin: center;
+}
+
+.emotion-anger .anger-mark {
+  animation: anger-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes anger-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.86); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+

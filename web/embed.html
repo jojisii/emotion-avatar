@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Эмоциональный аватар</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+</head>
+<body class="embed">
+  <div class="embed-shell">
+    <div class="embed-top">
+      <div class="embed-title">
+        <span class="mini-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="8.5"></circle>
+            <path d="M9 10.2v.01M15 10.2v.01"></path>
+            <path d="M8.6 14c1 1.5 2.1 2.2 3.4 2.2s2.4-.7 3.4-2.2"></path>
+          </svg>
+        </span>
+        Эмоциональный аватар
+      </div>
+      <button class="close-btn" id="closeBtn" title="Закрыть" aria-label="Закрыть">×</button>
+    </div>
+
+    <div class="embed-card">
+      <div class="stage-head">
+        <div class="tabs" id="modeTabs">
+          <button class="active" data-mode="2d">2D</button>
+          <button data-mode="3d">3D</button>
+        </div>
+        <div class="emotion-badge" id="emotionBadge">Нейтрально</div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="avatar" id="avatar2d"></div>
+        <canvas id="avatar3d" hidden></canvas>
+        <div class="character-name" id="characterName"><span class="speaking-dot"></span>Мика</div>
+      </div>
+
+      <div class="prob-mini" id="probMini" aria-hidden="true"></div>
+
+      <div class="audio-bar">
+        <button class="play-btn" id="playBtn" disabled aria-label="Слушать">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>
+        </button>
+        <div class="track" id="track"><div class="track-fill" id="trackFill"></div></div>
+        <div class="time" id="timeLabel">0:00 / 0:00</div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <textarea id="textInput" maxlength="300" placeholder="Введите текст…">Привет! Я умею говорить с эмоцией. Введите текст и нажмите «Озвучить».</textarea>
+
+      <div class="examples" id="examples">
+        <button class="chip" data-emotion="joy" data-text="Это просто невероятная новость! Всё наконец получилось, и это здорово!"><span class="dot"></span>Радость</button>
+        <button class="chip" data-emotion="sadness" data-text="Мне очень грустно. Всё пошло совсем не так, как хотелось."><span class="dot"></span>Грусть</button>
+        <button class="chip" data-emotion="anger" data-text="Это возмутительно! Сколько можно повторять одно и то же?"><span class="dot"></span>Злость</button>
+        <button class="chip" data-emotion="surprise" data-text="Не может быть! Вот это неожиданность, я просто не верю своим глазам!"><span class="dot"></span>Удивление</button>
+      </div>
+
+      <div class="control-grid">
+          <div class="control-row">
+            <label for="emotionSelect">Эмоция</label>
+            <select id="emotionSelect" title="Примеры задают эмоцию явно. Автоматически — определение эмоции моделью по тексту.">
+              <option value="auto">Автоматически по тексту</option>
+              <option value="no_emotion">Нейтрально</option>
+              <option value="joy">Радость</option>
+              <option value="sadness">Грусть</option>
+              <option value="surprise">Удивление</option>
+              <option value="fear">Страх</option>
+              <option value="anger">Злость</option>
+            </select>
+          </div>
+        <div class="control-row">
+          <span>Движок</span>
+          <div class="segmented" id="engineTabs">
+            <button class="active" data-engine="silero">Silero</button>
+            <button data-engine="edge">Edge</button>
+            <button data-engine="f5">F5-TTS</button>
+          </div>
+        </div>
+        <div class="control-row" id="voiceRow">
+          <span>Голос</span>
+          <select id="voiceSelect">
+            <option value="baya">Бая</option>
+            <option value="aidar">Айдар</option>
+          </select>
+        </div>
+        <label class="check-row" id="fallbackRow" hidden>
+            <input type="checkbox" id="fallbackChk" checked>
+            <span>Если Edge не ответит — озвучить голосом Silero</span>
+          </label>
+        <div class="control-row" id="qualityRow" hidden>
+          <span>Качество</span>
+          <select id="qualitySelect">
+            <option value="16">16 шагов</option>
+            <option value="24" selected>24 шага</option>
+            <option value="32">32 шага</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <span>Персонаж</span>
+          <select id="characterSelect"></select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="speakBtn">Озвучить</button>
+        <button class="btn btn-ghost" id="analyzeBtn" title="Переключить на автоматическое определение и проверить текст моделью">Определить по тексту</button>
+      </div>
+
+      <div class="status" id="status">
+        <span class="spinner" id="spinner" hidden></span>
+        <span id="statusText">Готово</span>
+      </div>
+      <p class="hint" id="engineHint">Silero озвучивает текст локально.</p>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/embed.js?v=embed-audio-1"></script>
+</body>
+</html>

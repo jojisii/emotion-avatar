@@ -1,0 +1,6 @@
+text,emotion,clean_text,source_split
+удивительно :(,sadness,удивительно,train
+Удивительно!,surprise,удивительно,train
+Удивительно .,surprise,удивительно,train
+ужас)),joy,ужас,test
+УЖАС (((((((,sadness,ужас,test

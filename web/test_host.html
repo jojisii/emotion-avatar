@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тестовый сайт-хост</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=lilac-1">
+  <script src="/static/js/theme.js?v=workbench-1"></script>
+  <style>
+    .host-content {
+      max-width: 780px;
+      margin: 48px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+    }
+    .host-content h1 { font-size: 32px; letter-spacing: -0.03em; margin: 0 0 14px; }
+    .host-content p { color: var(--muted); }
+    .host-card {
+      margin-top: 26px;
+      padding: 22px;
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(23, 32, 51, 0.08);
+    }
+    code {
+      display: block;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--field);
+      color: var(--text);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body class="workbench-page">
+<div class="app workbench">
+    <header class="mode-header">
+      <nav class="mode-nav" aria-label="Режимы">
+        <a class="btn btn-ghost" href="/">Генерация и озвучка</a>
+        <a class="btn btn-ghost" href="/chat">Диалог с ИИ</a>
+        <a class="btn btn-ghost" href="/studio/live">Живой аватар</a>
+      </nav>
+    </header>
+  <main class="host-content">
+    <h1>Обычная страница другого сайта</h1>
+    <p>
+      Этот текст не относится к системе — он нужен, чтобы проверить, что виджет живёт в правом нижнем углу,
+      не ломает стили хоста и открывается по клику. Нажми на круглую кнопку с лицом.
+    </p>
+    <div class="host-card">
+      <b>Код вставки на этой странице</b>
+      <code>&lt;script src="/widget.js"&gt;&lt;/script&gt;</code>
+      <p style="margin-bottom:0;color:var(--muted);font-size:13px">
+        Для вставки на другом сайте укажите публичный HTTPS-адрес своего сервера,
+        например <b>https://avatar.example.com/widget.js</b>.
+      </p>
+    </div>
+  </main>
+</div>
+
+  <script src="/widget.js?v=embed-1"></script>
+</body>
+</html>
