@@ -141,6 +141,35 @@ class APITests(unittest.TestCase):
         synth.assert_called_once()
         self.assertEqual(synth.call_args.args[0], text)
 
+    def test_chat_speech_keeps_fear_only_when_the_story_stays_scary(self):
+        from tts.types import TTSResult
+
+        opening = (
+            'Хорошо, слушай. Жил-был маленький светлячок, который очень боялся темноты, '
+            'хотя сам был источником света. Однажды он заблудился в густом лесу и испугался '
+            'огроменной тени вокруг. Он начал дрожать, но потом вдруг решил: я же свечу! '
+            'И стал сиять изо всех сил. Его свет не просто осветил дорогу для него самого, '
+            'а привлёк к нему других маленьких жучков и бабочек, которые тоже испугались тьмы. '
+        )
+        cases = [
+            (opening + 'Вместе они стали маленькой светящейся компанией и нашли дорогу домой.',
+             'no_emotion', 'story_resolution'),
+            ('Жил-был маленький светлячок. Однажды он заблудился в лесу и увидел страшную тень. '
+             'Он дрожал от страха и понял, что тень сейчас его схватит.', 'fear', None),
+            ('Жил-был маленький светлячок. Однажды он заблудился в лесу. '
+             'Он так и не нашёл дорогу домой, ему было страшно.', 'fear', None),
+        ]
+        fake = TTSResult('/tmp/story.wav', 'silero', 'no_emotion', 'baya', 'Сказка', 1)
+        with patch.object(self.api, 'synthesize', return_value=fake) as synth:
+            for text, emotion, reason in cases:
+                with self.subTest(ending=text.rsplit('. ', 1)[-1]):
+                    response = self.client.post('/chat/speak', json={'text': text, 'engine': 'silero'})
+                    self.assertEqual(response.status_code, 200)
+                    result = response.json()
+                    self.assertEqual(result['emotion'], emotion)
+                    self.assertEqual(result['detection']['decision_reason'], reason)
+                    self.assertEqual(synth.call_args.kwargs['emotion'], emotion)
+
     def test_response_applies_loaded_weights_and_threshold(self):
         import numpy as np
         from research.inference import decide, adjusted_probabilities

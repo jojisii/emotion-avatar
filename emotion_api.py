@@ -99,6 +99,15 @@ HYPOTHETICAL_ENDING = re.compile(
     r"(?:будет|станет)\s+[^,.;!?…\n]+[.!?…]*$", re.I,
 )
 HOPE_ENDING = re.compile(r"[,;.!?—]\s*(?:(?:и|а|но)\s+)?надеюсь\b[^.!?…]+[.!?…]*$", re.I)
+STORY_OPENING = re.compile(
+    r"\b(?:жил(?:а|и)?[- ]был(?:а|и)?|давным[- ]давно|в одном сказочном|однажды)\b", re.I
+)
+SAFE_RESOLUTION = re.compile(
+    r"\b(?<!не )(?:наш[её]л|нашл[аи])(?:\s+свою)?\s+дорогу\s+домой"
+    r"\b|\b(?<!не )вернул(?:ся|ась|ись)\s+домой\b"
+    r"|\bвс[её]\s+закончилось\s+хорошо\b",
+    re.I,
+)
 
 
 def reported_part(text):
@@ -113,12 +122,25 @@ def reported_part(text):
     return reported if any(char.isalnum() for char in reported) else None
 
 
+def resolved_story_ending(text):
+    if not STORY_OPENING.search(text[:160]):
+        return None
+    sentences = re.split(r"(?<=[.!?…])\s+", text)
+    if len(sentences) < 3:
+        return None
+    ending = sentences[-1]
+    return ending if SAFE_RESOLUTION.search(ending) else None
+
+
 def predict_emotion(text):
     text = light_clean(text)
     if not text or not any(char.isalnum() for char in text):
         raise HTTPException(status_code=400, detail="Введите текст для определения эмоции")
     reported = reported_part(text)
+    ending = resolved_story_ending(text)
     texts = [text, reported] if reported else [text]
+    if ending:
+        texts.append(ending)
     with _inference_lock:
         distributions = np.mean([probabilities(tokenizer, model, texts) for tokenizer, model in models], axis=0)
     probs = distributions[0]
@@ -130,6 +152,10 @@ def predict_emotion(text):
     if reported and classes[final] in {"anger", "fear", "sadness"} and decisions[1] == 0:
         final = 0
         decision_reason = "conditional_context"
+    if ending and classes[final] == "fear" and classes[int(decisions[-1])] in {"no_emotion", "joy"}:
+        # Страх внутри сюжета не задаёт интонацию рассказчика, если опасность миновала.
+        final = int(decisions[-1])
+        decision_reason = "story_resolution"
     return {
         "emotion": classes[final],
         "raw_emotion": classes[best],
