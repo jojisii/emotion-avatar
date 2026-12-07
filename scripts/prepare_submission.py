@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     ".gitignore", "emotion_api.py", "accounts.py", "text_generation.py", "emotion_calibration.json",
     "requirements.txt", "requirements-demo.txt", "requirements-f5.txt", "run.sh",
-    "Dockerfile", ".dockerignore", "compose.yaml", "DOCKER.md", "DESKTOP.md", ".github/workflows/windows-desktop.yml",
+    "DESKTOP.md", ".github/workflows/windows-desktop.yml",
     "README.md", "RESULTS.md", "EMBED.md", "docs/SOURCES.md", "docs/QUICKSTART.md",
     "docs/PUBLISH.md", "data/results.csv", "data/legacy/results.csv",
     "coursework/coursework.pdf", "coursework/coursework-latex.zip",
